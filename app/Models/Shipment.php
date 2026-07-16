@@ -28,6 +28,7 @@ class Shipment extends Model
         'carrier',
         'service_level',
         'tracking_number',
+        'external_tracking_number',
         'vendor_preparing_at',
         'vendor_handed_to_admin_at',
         'admin_received_at',

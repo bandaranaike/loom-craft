@@ -13,6 +13,7 @@ class OrderItemSummary
         public string $unitPrice,
         public string $lineTotal,
         public bool $isVendorOwned = false,
+        public ?string $productSlug = null,
     ) {}
 
     /**
@@ -23,6 +24,7 @@ class OrderItemSummary
         return [
             'id' => $this->id,
             'product_name' => $this->productName,
+            'product_slug' => $this->productSlug,
             'vendor_name' => $this->vendorName,
             'vendor_slug' => $this->vendorSlug,
             'quantity' => $this->quantity,

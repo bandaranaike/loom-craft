@@ -52,6 +52,7 @@ class ShowAdminOrder
                 $item->quantity,
                 Money::fromString((string) $item->unit_price)->amount,
                 Money::fromString((string) $item->line_total)->amount,
+                productSlug: $product->resolveSlug(),
             );
         })->all();
 
@@ -66,6 +67,8 @@ class ShowAdminOrder
             $address->country_code,
             $address->phone,
         ))->all();
+
+        $shippingAddress = $order->addresses->firstWhere('type', 'shipping');
 
         $shipment = $order->shipments->first();
 
@@ -84,6 +87,7 @@ class ShowAdminOrder
             $payment->status,
             $order->user?->name ?? $order->guest_name,
             $order->user?->email ?? $order->guest_email,
+            $shippingAddress?->phone ?? $order->user?->phone,
             $items,
             $addresses,
             $shipment === null ? null : [
@@ -91,6 +95,7 @@ class ShowAdminOrder
                 'shipment_number' => $shipment->shipment_number,
                 'status' => $shipment->status,
                 'tracking_number' => $shipment->tracking_number,
+                'external_tracking_number' => $shipment->external_tracking_number,
                 'shipping_carrier_id' => $shipment->shipping_carrier_id,
                 'shipping_service_id' => $shipment->shipping_service_id,
                 'carrier' => $shipment->shippingCarrier?->name ?? $shipment->carrier,

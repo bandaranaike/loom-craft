@@ -7,6 +7,7 @@ use App\Models\ShippingService;
 use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 
 uses(RefreshDatabase::class);
 
@@ -23,6 +24,7 @@ it('allows admins to assign courier tracking to a shipment', function () {
             'shipping_carrier_id' => $carrier->id,
             'shipping_service_id' => $service->id,
             'tracking_number' => '7734567890',
+            'external_tracking_number' => 'EXT-7734567890',
         ])
         ->assertRedirect(route('admin.orders.show', ['order' => $order->id]))
         ->assertSessionHas('status', 'Shipment tracking updated.');
@@ -34,6 +36,7 @@ it('allows admins to assign courier tracking to a shipment', function () {
         'carrier' => 'DHL eCommerce',
         'service_level' => 'Standard',
         'tracking_number' => '7734567890',
+        'external_tracking_number' => 'EXT-7734567890',
     ]);
 
     $this->assertDatabaseHas('fulfillment_status_histories', [
@@ -45,6 +48,39 @@ it('allows admins to assign courier tracking to a shipment', function () {
         'reason' => 'tracking_updated',
         'actor_id' => $admin->id,
     ]);
+});
+
+it('shows admin order contact and product links while preserving both tracking numbers', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $order = createShipmentTrackingOrder(carrier: 'DHL eCommerce', trackingNumber: '7734567890');
+    $order->addresses()->create([
+        'type' => 'shipping',
+        'full_name' => 'Guest Buyer',
+        'line1' => '1 Loom Street',
+        'city' => 'Kandy',
+        'region' => 'Central',
+        'postal_code' => '20000',
+        'country_code' => 'LK',
+        'phone' => '0770000000',
+    ]);
+    $shipment = $order->shipments()->firstOrFail();
+    $carrier = ShippingCarrier::query()->where('name', 'DHL eCommerce')->firstOrFail();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.orders.shipments.tracking.update', ['order' => $order->id, 'shipment' => $shipment->id]), [
+            'shipping_carrier_id' => $carrier->id,
+            'tracking_number' => '7734567890',
+            'external_tracking_number' => 'EXT-7734567890',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->get(route('admin.orders.show', ['order' => $order->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('order.customer_phone', '0770000000')
+            ->where('order.shipment.tracking_number', '7734567890')
+            ->where('order.shipment.external_tracking_number', 'EXT-7734567890')
+            ->where('order.items.0.product_slug', $order->items->first()->product->slug));
 });
 
 it('prevents shipment dispatch until courier tracking is assigned', function () {

@@ -52,6 +52,7 @@ class ShipmentLabelDataBuilder
             'carrier' => $shipment->carrier ?? 'Pending',
             'service_level' => $shipment->service_level ?? 'Standard',
             'order_date' => $order->placed_at?->format('d M Y') ?? $order->created_at?->format('d M Y'),
+            'amount_paid' => sprintf('%s %s', $order->currency, number_format((float) $order->total, 2)),
             'ship_to' => $this->shippingAddress($order, $shippingAddress),
             'return_to' => $this->returnAddress($site),
             'parcel' => $this->parcel($shipment, $parcelItems),

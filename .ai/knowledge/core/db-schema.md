@@ -488,6 +488,7 @@ Tracks shipping responsibility and fulfillment.
 - `carrier` (varchar(255), nullable)
 - `service_level` (varchar(255), nullable)
 - `tracking_number` (varchar(255), nullable)
+- `external_tracking_number` (varchar(255), nullable)
 - `package_count` (int unsigned, default `1`)
 - `parcel_item_count` (int unsigned, nullable; admin-editable label override)
 - `parcel_styles` (text, nullable; admin-editable label override)

@@ -17,11 +17,13 @@ import AppLayout from '@/layouts/app-layout';
 import { formatMoney } from '@/lib/currency';
 import { formatLocalDateTime } from '@/lib/dates';
 import { show as vendorShow } from '@/routes/vendors';
+import { show as productShow } from '@/routes/products';
 import type { BreadcrumbItem } from '@/types';
 
 type OrderItem = {
     id: number;
     product_name: string;
+    product_slug: string;
     vendor_name: string;
     vendor_slug: string | null;
     quantity: number;
@@ -53,6 +55,7 @@ type ShipmentSummary = {
     shipment_number: string | null;
     status: string;
     tracking_number: string | null;
+    external_tracking_number: string | null;
     shipping_carrier_id: number | null;
     shipping_service_id: number | null;
     carrier: string | null;
@@ -109,6 +112,7 @@ type AdminOrderSummary = {
     payment_status: string;
     customer_name: string | null;
     customer_email: string | null;
+    customer_phone: string | null;
     items: OrderItem[];
     addresses: OrderAddress[];
     shipment: ShipmentSummary | null;
@@ -194,6 +198,7 @@ export default function AdminOrderShow() {
         shipping_carrier_id: order.shipment?.shipping_carrier_id?.toString() ?? '',
         shipping_service_id: order.shipment?.shipping_service_id?.toString() ?? '',
         tracking_number: order.shipment?.tracking_number ?? '',
+        external_tracking_number: order.shipment?.external_tracking_number ?? '',
     });
     // Extract the parcel form data initialization into a helper function
     const getParcelFormData = (shipment: ShipmentSummary | null) => ({
@@ -246,6 +251,7 @@ export default function AdminOrderShow() {
             shipping_carrier_id: order.shipment?.shipping_carrier_id?.toString() ?? '',
             shipping_service_id: order.shipment?.shipping_service_id?.toString() ?? '',
             tracking_number: order.shipment?.tracking_number ?? '',
+            external_tracking_number: order.shipment?.external_tracking_number ?? '',
         });
         parcelForm.setData({
             package_count: order.shipment?.package_count?.toString() ?? '1',
@@ -283,6 +289,7 @@ export default function AdminOrderShow() {
         order.shipment?.shipping_service_id,
         order.shipment?.status,
         order.shipment?.tracking_number,
+        order.shipment?.external_tracking_number,
         order.shipment?.package_count,
         order.shipment?.parcel_item_count,
         order.shipment?.parcel_weight,
@@ -307,6 +314,7 @@ export default function AdminOrderShow() {
                             <p className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">Order number</p>
                             <p className="text-sm text-(--welcome-body-text)">
                                 {order.customer_name ?? 'Guest customer'} • {order.customer_email ?? 'No email'}
+                                {order.customer_phone ? ` • ${order.customer_phone}` : ''}
                             </p>
                         </div>
                         <div className="min-w-0 md:text-right">
@@ -328,7 +336,9 @@ export default function AdminOrderShow() {
                                     <div key={item.id} className="rounded-[20px] border border-(--welcome-border) bg-(--welcome-surface-1) p-4">
                                         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                                             <div className="min-w-0">
-                                                <p className="font-semibold">{item.product_name}</p>
+                                                <a href={productShow(item.product_slug).url} target="_blank" rel="noreferrer" className="font-semibold underline-offset-4 hover:underline">
+                                                    {item.product_name}
+                                                </a>
                                                 <p className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">
                                                     {item.vendor_slug ? <Link href={vendorShow(item.vendor_slug)}>{item.vendor_name}</Link> : item.vendor_name}
                                                 </p>
@@ -395,6 +405,10 @@ export default function AdminOrderShow() {
                                         <div className="flex items-center justify-between gap-4">
                                             <span className="text-(--welcome-body-text)">Tracking</span>
                                             <span className="text-right">{order.shipment.tracking_number ?? 'Not assigned'}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-4">
+                                            <span className="text-(--welcome-body-text)">External tracking</span>
+                                            <span className="text-right">{order.shipment.external_tracking_number ?? 'Not assigned'}</span>
                                         </div>
                                         <div className="flex items-center justify-between gap-4">
                                             <span className="text-(--welcome-body-text)">Failed attempts</span>
@@ -710,6 +724,16 @@ export default function AdminOrderShow() {
                                             placeholder="Sri Lanka Post AWB"
                                         />
                                         <InputError message={trackingForm.errors.tracking_number} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">External tracking number</label>
+                                        <input
+                                            value={trackingForm.data.external_tracking_number}
+                                            onChange={(event) => trackingForm.setData('external_tracking_number', event.target.value)}
+                                            className="w-full rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-4 py-3 text-sm"
+                                            placeholder="Optional marketplace or carrier reference"
+                                        />
+                                        <InputError message={trackingForm.errors.external_tracking_number} />
                                     </div>
                                     <button
                                         type="submit"

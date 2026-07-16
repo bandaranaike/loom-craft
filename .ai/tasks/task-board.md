@@ -13,6 +13,8 @@ Last updated: 2026-07-09
 ## In Progress
 
 - [fulfillment/end-to-end-order-fulfillment-platform](/var/www/loom-craft/.ai/tasks/in-progress/fulfillment/end-to-end-order-fulfillment-platform.md)
+- [fulfillment/admin-order-shipment-enhancements](/var/www/loom-craft/.ai/tasks/in-progress/fulfillment/admin-order-shipment-enhancements.md)
+- [fulfillment/shipment-label-layout-corrections](/var/www/loom-craft/.ai/tasks/in-progress/fulfillment/shipment-label-layout-corrections.md)
 - [ui/naturesnature-multi-site-theme-and-deployment](/var/www/loom-craft/.ai/tasks/in-progress/ui/naturesnature-multi-site-theme-and-deployment.md)
 
 ## Completed

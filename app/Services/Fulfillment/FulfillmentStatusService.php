@@ -735,6 +735,7 @@ class FulfillmentStatusService
         int $shippingCarrierId,
         string $trackingNumber,
         ?int $shippingServiceId = null,
+        ?string $externalTrackingNumber = null,
     ): void {
         if ($actor->role !== 'admin' || $shipment->order_id !== $order->id) {
             throw new InvalidArgumentException('The requested shipment tracking update is not allowed.');
@@ -753,6 +754,7 @@ class FulfillmentStatusService
             'carrier' => $carrier->name,
             'service_level' => $service?->name,
             'tracking_number' => $trackingNumber,
+            'external_tracking_number' => filled($externalTrackingNumber) ? $externalTrackingNumber : null,
         ]);
 
         $this->recordHistory(

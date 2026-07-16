@@ -27,7 +27,9 @@ it('renders an admin printable shipment label with live order data', function ()
         ->assertSee('DHL eCommerce', false)
         ->assertSee('GUEST BUYER', false)
         ->assertSee('Handwoven Cotton Area Rug', false)
+        ->assertSee('LKR 180.00', false)
         ->assertSee($order->items->first()->product_variation_label, false)
+        ->assertDontSee('<dt>Sizes</dt>', false)
         ->assertSee('01 Piece', false)
         ->assertDontSee('<dt>Items</dt>', false)
         ->assertDontSee('<dt>Style</dt>', false)
@@ -48,7 +50,7 @@ it('downloads an admin pdf shipment label', function () {
         ->assertHeader('content-disposition', sprintf('attachment; filename=%s-label.pdf', strtolower($shipment->shipment_number)));
 
     expect($response->getContent())->toStartWith('%PDF');
-    expect(roundedPdfMediaBox($response->getContent()))->toBe([0, 0, 465, 567]);
+    expect(roundedPdfMediaBox($response->getContent()))->toBe([0, 0, 420, 595]);
 });
 
 it('allows admins to update parcel details used by the label', function () {
@@ -130,7 +132,7 @@ it('downloads the mobile api pdf label for authorized sticker tokens', function 
         ->assertHeader('content-type', 'application/pdf');
 
     expect($response->getContent())->toStartWith('%PDF');
-    expect(roundedPdfMediaBox($response->getContent()))->toBe([0, 0, 465, 567]);
+    expect(roundedPdfMediaBox($response->getContent()))->toBe([0, 0, 420, 595]);
 });
 
 it('rejects mobile api label rendering without sticker scope', function () {

@@ -38,6 +38,7 @@ class UpdateShipmentTrackingRequest extends FormRequest
             'shipping_carrier_id' => ['required', 'integer', 'exists:shipping_carriers,id'],
             'shipping_service_id' => ['nullable', 'integer', 'exists:shipping_services,id'],
             'tracking_number' => ['required', 'string', 'max:120'],
+            'external_tracking_number' => ['nullable', 'string', 'max:120'],
         ];
     }
 

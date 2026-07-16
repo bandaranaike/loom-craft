@@ -113,6 +113,7 @@ class OrderController extends Controller
             $request->integer('shipping_carrier_id'),
             $request->validated('tracking_number'),
             $request->integer('shipping_service_id') ?: null,
+            $request->validated('external_tracking_number'),
         );
 
         return back()->with('status', 'Shipment tracking updated.');

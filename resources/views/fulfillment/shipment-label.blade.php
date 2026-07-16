@@ -12,7 +12,7 @@
     <title>{{ $label['document_title'] }}</title>
     <style>
         @page {
-            size: 465pt 567pt; /* 620px x 756px at 96dpi */
+            size: A5 portrait;
             margin: 0;
         }
 
@@ -34,8 +34,8 @@
         }
 
         body {
-            width: 465pt;
-            height: 567pt;
+            width: 419.53pt;
+            height: 595.28pt;
             margin: 0;
             min-height: 100vh;
             padding: 10px;
@@ -45,23 +45,23 @@
         }
 
         @page {
-            size: 465pt 567pt;
+            size: A5 portrait;
             margin: 0;
         }
 
 
         body.pdf .label {
-            width: 465pt;
-            min-height: 567pt;
+            width: 419.53pt;
+            min-height: 595.28pt;
         }
 
         body.pdf {
             overflow: visible;
-            min-height: 567pt;
+            min-height: 595.28pt;
             padding: 0;
             background: #ffffff;
-            width: 465pt;
-            height: auto;
+            width: 419.53pt;
+            height: 595.28pt;
             margin: 0;
         }
 
@@ -102,14 +102,14 @@
         }
 
         body.pdf .label {
-            width: 465pt;
-            min-height: 567pt;
+            width: 419.53pt;
+            min-height: 595.28pt;
             border-radius: 13.5pt;
             overflow: hidden;
         }
 
         body.pdf .shell {
-            min-height: 567pt;
+            min-height: 595.28pt;
         }
 
         .shell,
@@ -477,8 +477,8 @@
             }
 
             .label {
-                width: 620px;
-                min-height: 756px;
+                width: 559px;
+                min-height: 794px;
             }
         }
 
@@ -575,6 +575,17 @@
 
         <section class="hero">
             <div class="card address-card">
+                <div class="address-block return-to">
+                    <p class="section-label">Return To</p>
+                    <p class="address">
+                        {{ $label['return_to']['name'] }}<br>
+                        @foreach ($label['return_to']['lines'] as $line)
+                            {{ $line }}@if (! $loop->last)
+                                <br>
+                            @endif
+                        @endforeach
+                    </p>
+                </div>
                 <div class="address-block ship-to">
                     <p class="section-label">Ship To</p>
                     <h2 class="recipient">{{ mb_strtoupper($label['ship_to']['name']) }}</h2>
@@ -590,17 +601,6 @@
                             <div class="micro-line">{{ $label['ship_to']['phone'] }}</div>
                         </div>
                     @endif
-                </div>
-                <div class="address-block return-to">
-                    <p class="section-label">Return To</p>
-                    <p class="address">
-                        {{ $label['return_to']['name'] }}<br>
-                        @foreach ($label['return_to']['lines'] as $line)
-                            {{ $line }}@if (! $loop->last)
-                                <br>
-                            @endif
-                        @endforeach
-                    </p>
                 </div>
             </div>
         </section>
@@ -622,10 +622,10 @@
                     <dd>{{ $label['parcel']['materials'] }}</dd>
                     <dt>Dims</dt>
                     <dd>{{ $label['parcel']['dimensions'] }}</dd>
-                    <dt>Sizes</dt>
-                    <dd>{{ $label['parcel']['sizes'] }}</dd>
                     <dt>Qty</dt>
                     <dd>{{ str_pad((string) $label['parcel']['item_count'], 2, '0', STR_PAD_LEFT) }} Piece</dd>
+                    <dt>Amount Paid</dt>
+                    <dd>{{ $label['amount_paid'] }}</dd>
                 </dl>
             </div>
 
