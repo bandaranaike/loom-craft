@@ -2,6 +2,7 @@
 
 namespace App\Services\Fulfillment;
 
+use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\OrderAddress;
 use App\Models\OrderItem;
@@ -25,7 +26,7 @@ class ShipmentLabelDataBuilder
             abort(404);
         }
 
-        $order->loadMissing(['addresses', 'invoice', 'items.product', 'items.productVariation', 'items.vendor', 'user']);
+        $order->loadMissing(['addresses', 'invoice', 'payment', 'items.product', 'items.productVariation', 'items.vendor', 'user']);
         $shipment->loadMissing(['vendor', 'items.orderItem.product', 'items.orderItem.productVariation', 'items.orderItem.vendor']);
 
         $shippingAddress = $order->addresses->firstWhere('type', 'shipping');
@@ -37,6 +38,10 @@ class ShipmentLabelDataBuilder
         $invoiceNumber = $order->invoice?->invoice_number ?? 'Pending';
         $shipmentNumber = $shipment->shipment_number ?? sprintf('Shipment #%d', $shipment->id);
         $trackingNumber = $shipment->tracking_number ?? 'Pending';
+        $amountToPay = $order->payment?->method === 'cod'
+            && $order->payment->status !== PaymentStatus::Paid->value
+            ? (float) $order->total
+            : 0.0;
         $trackingPayload = $order->public_id === null
             ? sprintf('%s | %s', $shipmentNumber, $trackingNumber)
             : route('orders.show', ['order' => $order->public_id]);
@@ -52,7 +57,7 @@ class ShipmentLabelDataBuilder
             'carrier' => $shipment->carrier ?? 'Pending',
             'service_level' => $shipment->service_level ?? 'Standard',
             'order_date' => $order->placed_at?->format('d M Y') ?? $order->created_at?->format('d M Y'),
-            'amount_paid' => sprintf('%s %s', $order->currency, number_format((float) $order->total, 2)),
+            'amount_to_pay' => sprintf('%s %s', $order->currency, number_format($amountToPay, 2)),
             'ship_to' => $this->shippingAddress($order, $shippingAddress),
             'return_to' => $this->returnAddress($site),
             'parcel' => $this->parcel($shipment, $parcelItems),

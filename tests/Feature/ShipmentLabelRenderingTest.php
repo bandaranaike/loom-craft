@@ -27,7 +27,9 @@ it('renders an admin printable shipment label with live order data', function ()
         ->assertSee('DHL eCommerce', false)
         ->assertSee('GUEST BUYER', false)
         ->assertSee('Handwoven Cotton Area Rug', false)
-        ->assertSee('LKR 180.00', false)
+        ->assertSee('Amount to pay', false)
+        ->assertSee('amount-due', false)
+        ->assertSee('LKR 0.00', false)
         ->assertSee($order->items->first()->product_variation_label, false)
         ->assertDontSee('<dt>Sizes</dt>', false)
         ->assertSee('01 Piece', false)
@@ -36,6 +38,24 @@ it('renders an admin printable shipment label with live order data', function ()
         ->assertSee(asset('brand/loomcraft-logo.png'), false)
         ->assertSee('data:image/svg+xml;base64', false)
         ->assertSee('Tracking QR code', false);
+});
+
+it('shows the outstanding order total for unpaid cash on delivery labels', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $order = createShipmentLabelOrder();
+    $order->payment->update([
+        'method' => 'cod',
+        'status' => 'collection_pending',
+    ]);
+    $shipment = $order->shipments()->firstOrFail();
+
+    $label = app(ShipmentLabelDataBuilder::class)->build($order, $shipment);
+
+    expect($label['amount_to_pay'])->toBe('LKR 180.00');
+
+    $this->actingAs($admin)
+        ->get(route('admin.orders.shipments.label.show', ['order' => $order->id, 'shipment' => $shipment->id]))
+        ->assertSee('LKR 180.00', false);
 });
 
 it('downloads an admin pdf shipment label', function () {

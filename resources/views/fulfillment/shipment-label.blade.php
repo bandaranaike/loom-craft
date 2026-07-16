@@ -331,6 +331,29 @@
             padding-bottom: 0;
         }
 
+        .amount-due {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            margin: 10px 0 3px;
+            padding: 6px 10px;
+            border: 1px dashed var(--rule);
+            background: #f5f5f5;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            border-radius: 10px;
+        }
+
+        .amount-due strong {
+            font-size: 15px;
+            letter-spacing: 0;
+            white-space: nowrap;
+        }
+
         .care-grid {
             grid-template-columns: repeat(6, minmax(0, 1fr));
             gap: 6px 4px;
@@ -633,17 +656,17 @@
                     <dd>{{ $label['tracking_number'] }}</dd>
                     <dt>Weight</dt>
                     <dd>{{ $label['parcel']['weight'] }}</dd>
-                    <dt>Styles</dt>
-                    <dd>{{ $label['parcel']['styles'] }}</dd>
                     <dt>Materials</dt>
                     <dd>{{ $label['parcel']['materials'] }}</dd>
                     <dt>Dims</dt>
                     <dd>{{ $label['parcel']['dimensions'] }}</dd>
                     <dt>Qty</dt>
                     <dd>{{ str_pad((string) $label['parcel']['item_count'], 2, '0', STR_PAD_LEFT) }} Piece</dd>
-                    <dt>Amount Paid</dt>
-                    <dd>{{ $label['amount_paid'] }}</dd>
                 </dl>
+                <div class="amount-due">
+                    <span>Amount to pay</span>
+                    <strong>{{ $label['amount_to_pay'] }}</strong>
+                </div>
             </div>
 
             <div class="card care-card">
