@@ -50,6 +50,12 @@ class PlaceOrder
         }
 
         $result = DB::transaction(function () use ($cart, $data, $paymentProviderReference, $commissionRate): OrderPlacementResult {
+            if ($data->user !== null && blank($data->user->phone) && filled($data->shippingAddress->phone)) {
+                $data->user->update([
+                    'phone' => $data->shippingAddress->phone,
+                ]);
+            }
+
             $lineItems = [];
             $subtotal = 0.0;
             $commissionTotal = 0.0;

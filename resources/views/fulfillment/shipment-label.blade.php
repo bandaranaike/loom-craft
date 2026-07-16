@@ -34,8 +34,8 @@
         }
 
         body {
-            width: 419.53pt;
-            height: 595.28pt;
+            width: 620px;
+            height: auto;
             margin: 0;
             min-height: 100vh;
             padding: 10px;
@@ -51,17 +51,20 @@
 
 
         body.pdf .label {
-            width: 419.53pt;
-            min-height: 595.28pt;
+            width: 465pt;
+            min-height: 0;
+            max-height: 650pt;
         }
 
         body.pdf {
+            /* Keep the compact 620px internal layout, then fit it onto one A5 page. */
+            zoom: 0.9;
             overflow: visible;
-            min-height: 595.28pt;
+            height: auto;
+            max-height: 650pt;
             padding: 0;
             background: #ffffff;
-            width: 419.53pt;
-            height: 595.28pt;
+            width: 465pt;
             margin: 0;
         }
 
@@ -102,14 +105,17 @@
         }
 
         body.pdf .label {
-            width: 419.53pt;
-            min-height: 595.28pt;
+            width: 465pt;
+            min-height: 0;
+            max-height: 650pt;
             border-radius: 13.5pt;
             overflow: hidden;
+            page-break-after: avoid;
         }
 
         body.pdf .shell {
-            min-height: 595.28pt;
+            max-height: 650pt;
+            page-break-after: avoid;
         }
 
         .shell,
@@ -147,7 +153,7 @@
 
         .topbar {
             border-top: 0;
-            grid-template-columns: minmax(80px, 0.26fr) minmax(532px, 1.76fr);
+            grid-template-columns: minmax(80px, 0.26fr) minmax(0, 1.76fr);
             align-items: stretch;
         }
 
@@ -221,6 +227,7 @@
             font-size: 15px;
             font-weight: 700;
             line-height: 1.25;
+            min-width: 0;
             overflow-wrap: anywhere;
         }
 
@@ -297,7 +304,7 @@
 
         .spec-grid {
             display: grid;
-            grid-template-columns: auto 1fr auto 1fr;
+            grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
             gap: 6px 12px;
             margin-top: 10px;
             font-size: 13px;
@@ -309,6 +316,7 @@
         }
 
         .spec-grid dd {
+            min-width: 0;
             margin: 0;
             font-weight: 400;
             overflow-wrap: anywhere;
@@ -361,6 +369,7 @@
         }
 
         .origin-seal {
+            max-width: 100%;
             width: auto;
             height: 90px;
             object-fit: contain;
@@ -378,7 +387,15 @@
             padding-left: var(--space-sm);
         }
 
+        .barcode-card > div,
+        .ref-block,
+        .track-box {
+            min-width: 0;
+        }
+
         img.barcode {
+            display: block;
+            max-width: 100%;
             height: 48px;
             object-fit: fill;
         }

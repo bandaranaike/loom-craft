@@ -242,7 +242,7 @@ export default function CheckoutPage({
         shipping_region: '',
         shipping_postal_code: '',
         shipping_country_code: default_country_code,
-        shipping_phone: '',
+        shipping_phone: auth.user?.phone ?? '',
         billing_full_name: auth.user?.name ?? '',
         billing_line1: '',
         billing_line2: '',
@@ -498,14 +498,21 @@ export default function CheckoutPage({
                                         <InputError message={form.errors.shipping_full_name} />
                                     </div>
                                     <div className="space-y-2">
-                                        <label className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">Phone (optional)</label>
-                                        <input
-                                            type="text"
-                                            name="shipping_phone"
-                                            value={form.data.shipping_phone}
-                                            onChange={(event) => form.setData('shipping_phone', event.target.value)}
-                                            className="w-full rounded-full border border-(--welcome-border) bg-(--welcome-surface-3) px-4 py-2 text-sm text-(--welcome-strong) shadow-xs focus:border-(--welcome-strong) focus:ring-2 focus:ring-(--welcome-strong-20) focus:outline-none"
-                                        />
+                                            <label className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">
+                                                Phone
+                                                <span aria-hidden="true" className="ml-1 text-red-500">
+                                                    *
+                                                </span>
+                                            </label>
+                                            <input
+                                                type="tel"
+                                                name="shipping_phone"
+                                                required
+                                                value={form.data.shipping_phone}
+                                                onChange={(event) => form.setData('shipping_phone', event.target.value)}
+                                                className="w-full rounded-full border border-(--welcome-border) bg-(--welcome-surface-3) px-4 py-2 text-sm text-(--welcome-strong) shadow-xs focus:border-(--welcome-strong) focus:ring-2 focus:ring-(--welcome-strong-20) focus:outline-none"
+                                            />
+                                            <InputError message={form.errors.shipping_phone} />
                                     </div>
                                 </div>
                                 <div className="mt-4 space-y-2">

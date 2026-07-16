@@ -44,7 +44,7 @@ class StoreCheckoutRequest extends FormRequest
             'shipping_region' => ['nullable', 'string', 'max:120'],
             'shipping_postal_code' => ['nullable', 'string', 'max:30'],
             'shipping_country_code' => ['required', 'string', 'size:2'],
-            'shipping_phone' => ['nullable', 'string', 'max:40'],
+            'shipping_phone' => ['required', 'string', 'max:40'],
 
             'billing_full_name' => ['required', 'string', 'max:150'],
             'billing_line1' => ['required', 'string', 'max:255'],
@@ -76,6 +76,7 @@ class StoreCheckoutRequest extends FormRequest
             'shipping_line1.required' => 'Enter the shipping street address.',
             'shipping_city.required' => 'Enter the shipping city.',
             'shipping_country_code.required' => 'Enter the shipping country code.',
+            'shipping_phone.required' => 'Enter a phone number for delivery contact.',
             'billing_full_name.required' => 'Enter the billing name.',
             'billing_line1.required' => 'Enter the billing street address.',
             'billing_city.required' => 'Enter the billing city.',

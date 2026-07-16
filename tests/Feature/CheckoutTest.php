@@ -52,6 +52,65 @@ it('shows checkout for guests and preserves the guest token cookie', function ()
         );
 });
 
+it('requires a shipping phone number at checkout', function () {
+    $this->from(route('checkout.show'))
+        ->post(route('checkout.store'), [
+            'guest_name' => 'Heritage Patron',
+            'guest_email' => 'patron@example.com',
+            'currency' => 'LKR',
+            'shipping_responsibility' => 'platform',
+            'payment_method' => 'cod',
+            'shipping_full_name' => 'Heritage Patron',
+            'shipping_line1' => '1 Loom Street',
+            'shipping_city' => 'Kandy',
+            'shipping_country_code' => 'LK',
+            'billing_full_name' => 'Heritage Patron',
+            'billing_line1' => '1 Loom Street',
+            'billing_city' => 'Kandy',
+            'billing_country_code' => 'LK',
+        ])
+        ->assertSessionHasErrors(['shipping_phone']);
+});
+
+it('saves checkout shipping phone to an authenticated users empty profile phone', function () {
+    $user = User::factory()->create(['phone' => null]);
+    $vendor = Vendor::factory()->create(['status' => 'approved']);
+    $product = Product::factory()->for($vendor)->create([
+        'status' => 'active',
+        'selling_price' => '180.00',
+    ]);
+    $cart = Cart::query()->create([
+        'user_id' => $user->id,
+        'currency' => 'LKR',
+    ]);
+    $cart->items()->create([
+        'product_id' => $product->id,
+        'quantity' => 1,
+        'unit_price' => '180.00',
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('checkout.store'), [
+            'currency' => 'LKR',
+            'shipping_responsibility' => 'platform',
+            'payment_method' => 'bank_transfer',
+            'shipping_full_name' => 'Heritage Patron',
+            'shipping_line1' => '1 Loom Street',
+            'shipping_city' => 'Kandy',
+            'shipping_country_code' => 'LK',
+            'shipping_phone' => '0770000000',
+            'billing_full_name' => 'Heritage Patron',
+            'billing_line1' => '1 Loom Street',
+            'billing_city' => 'Kandy',
+            'billing_country_code' => 'LK',
+        ])
+        ->assertRedirect();
+
+    expect($user->fresh()->phone)->toBe('0770000000');
+    expect(Order::query()->firstOrFail()->addresses()->where('type', 'shipping')->value('phone'))
+        ->toBe('0770000000');
+});
+
 it('uses the authenticated users latest order address country as the checkout default country', function () {
     $user = User::factory()->create();
     $vendor = Vendor::factory()->create([
