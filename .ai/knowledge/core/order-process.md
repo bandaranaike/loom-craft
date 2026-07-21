@@ -369,3 +369,10 @@ Admin
 - Refunds **manual only**.
 - No changes to payment methods or currency list without approval.
 - All permissions enforced server‑side.
+
+## 12) Cancellation and Return Workflow
+
+- Customers may cancel only before any shipment in the order is dispatched; cancellation refunds are manually completed within two working days or less.
+- Delivered orders may have one return request within seven days. Admin approval is required before a customer ships anything, and the customer may cancel the request until approval.
+- Partial item returns, evidence capture, return labels, manual refunds, replacement decisions, and vendor reimbursement are tracked against the existing order-return status history.
+- LoomCraft woven-product returns and NaturesNature food cases use separate policy content; food cases may be resolved with evidence only when physical return is unsafe or unsuitable.

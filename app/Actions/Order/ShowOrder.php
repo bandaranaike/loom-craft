@@ -25,7 +25,7 @@ class ShowOrder
     {
         $this->authorize($data->user, $data->order, $data->guestOrderId);
 
-        $order = $data->order->load(['items.product.vendor', 'addresses', 'payment']);
+        $order = $data->order->load(['items.product.vendor', 'addresses', 'payment', 'shipments', 'returns']);
 
         $items = $order->items->map(function (OrderItem $item): OrderItemSummary {
             $product = $item->product;
@@ -86,6 +86,11 @@ class ShowOrder
             $this->paymentProof($payment),
             $this->buildOrderProgress->handle($order->status, $payment->status),
             $this->canUploadPaymentProof($data->user, $order, $data->guestOrderId),
+            $this->canCancel($data->user, $order),
+            $this->cancellationMessage($data->user, $order),
+            $this->canRequestReturn($data->user, $order),
+            $this->canRequestReturn($data->user, $order) ? route('orders.returns.create', ['order' => $order->public_id]) : null,
+            $this->returnRequest($data->user, $order),
         );
     }
 
@@ -132,5 +137,62 @@ class ShowOrder
         }
 
         return $guestOrderId === $order->id;
+    }
+
+    private function canCancel(?User $user, Order $order): bool
+    {
+        return $user !== null
+            && $order->user_id === $user->id
+            && ! in_array($order->status, ['cancelled', 'closed'], true)
+            && ! $order->shipments->contains(fn ($shipment): bool => $shipment->shipped_at !== null);
+    }
+
+    private function cancellationMessage(?User $user, Order $order): ?string
+    {
+        if ($user === null || $order->user_id !== $user->id || $order->status === 'cancelled') {
+            return null;
+        }
+
+        if ($order->shipments->contains(fn ($shipment): bool => $shipment->shipped_at !== null)) {
+            return "Order has been dispatched. It's in transit. You can't cancel the order.";
+        }
+
+        if ($order->status === 'closed') {
+            return 'This order is closed and cannot be cancelled.';
+        }
+
+        return null;
+    }
+
+    private function canRequestReturn(?User $user, Order $order): bool
+    {
+        if ($user === null || $order->user_id !== $user->id || $order->returns->isNotEmpty()) {
+            return false;
+        }
+
+        $shipments = $order->shipments;
+        $deliveredAt = $shipments->max('delivered_at');
+
+        return $shipments->isNotEmpty()
+            && $shipments->every(fn ($shipment): bool => $shipment->delivered_at !== null)
+            && $deliveredAt !== null
+            && now()->lessThanOrEqualTo($deliveredAt->copy()->addDays(7));
+    }
+
+    /** @return array<string, mixed>|null */
+    private function returnRequest(?User $user, Order $order): ?array
+    {
+        if ($user === null || $order->user_id !== $user->id || $order->returns->isEmpty()) {
+            return null;
+        }
+
+        $return = $order->returns->sortByDesc('id')->first();
+
+        return [
+            'return_number' => $return->return_number,
+            'status' => $return->status,
+            'can_cancel' => $return->status === 'requested',
+            'cancel_url' => route('orders.returns.cancel', ['order' => $order->public_id]),
+        ];
     }
 }

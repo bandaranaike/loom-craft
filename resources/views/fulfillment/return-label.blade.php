@@ -1,0 +1,1 @@
+@extends('fulfillment.shipment-label')

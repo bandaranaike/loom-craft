@@ -864,3 +864,5 @@ Indexes:
 - Several tables rely only on foreign-key support indexes and do not have separately named explicit indexes in the dump.
 - The database currently includes exchange-rate fields on `payments` plus a dedicated `exchange_rates` table, which means currency conversion is now part of persisted checkout/payment data.
 - Shipment parcel metrics now exist at shipment level, return parcel metrics exist on return records, and product dead weight is modeled on products.
+- `order_refunds` stores manual return refund records linked to orders, returns, payments, and the recording admin.
+- `order_returns` stores inspection, replacement order/shipment links, and vendor reimbursement amount/status/reference fields for manual settlement.

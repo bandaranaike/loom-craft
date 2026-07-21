@@ -20,6 +20,7 @@ class OrderReturn extends Model
     protected $fillable = [
         'return_number',
         'order_id',
+        'site_key',
         'shipment_id',
         'requested_by',
         'reviewed_by',
@@ -29,8 +30,23 @@ class OrderReturn extends Model
         'status',
         'reason',
         'customer_note',
+        'customer_email',
+        'customer_phone',
+        'preferred_contact',
+        'policy_agreed_at',
+        'policy_version',
         'admin_note',
         'resolution',
+        'inspected_condition',
+        'admin_resolution_note',
+        'replacement_product_id',
+        'replacement_order_id',
+        'replacement_shipment_id',
+        'vendor_reimbursement_amount',
+        'vendor_reimbursement_currency',
+        'vendor_reimbursement_status',
+        'vendor_reimbursement_reference',
+        'vendor_reimbursed_at',
         'carrier',
         'service_level',
         'tracking_number',
@@ -51,6 +67,7 @@ class OrderReturn extends Model
         'resolved_at',
         'closed_at',
         'cancelled_at',
+        'customer_cancelled_at',
     ];
 
     protected static function booted(): void
@@ -84,6 +101,10 @@ class OrderReturn extends Model
             'resolved_at' => 'datetime',
             'closed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'customer_cancelled_at' => 'datetime',
+            'policy_agreed_at' => 'datetime',
+            'vendor_reimbursement_amount' => 'decimal:2',
+            'vendor_reimbursed_at' => 'datetime',
         ];
     }
 
@@ -125,6 +146,31 @@ class OrderReturn extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderReturnItem::class);
+    }
+
+    public function evidence(): HasMany
+    {
+        return $this->hasMany(OrderReturnEvidence::class);
+    }
+
+    public function replacementProduct(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'replacement_product_id');
+    }
+
+    public function replacementOrder(): BelongsTo
+    {
+        return $this->belongsTo(Order::class, 'replacement_order_id');
+    }
+
+    public function replacementShipment(): BelongsTo
+    {
+        return $this->belongsTo(Shipment::class, 'replacement_shipment_id');
+    }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(OrderRefund::class);
     }
 
     public function fulfillmentStatusHistories(): HasMany

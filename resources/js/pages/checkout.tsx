@@ -16,6 +16,7 @@ import { create as checkoutPayPalCreate } from '@/routes/checkout/paypal';
 import { capture as checkoutPayPalCardCapture, create as checkoutPayPalCardCreate } from '@/routes/checkout/paypal/card';
 import { create as checkoutStripeCreate } from '@/routes/checkout/stripe';
 import { show as vendorShow } from '@/routes/vendors';
+import { returnPolicy } from '@/routes';
 import type { SharedData } from '@/types';
 import paypalLogo from '../images/payment/paypal-logo.png';
 import stripeLogo from '../images/payment/stripe-logo.png';
@@ -252,6 +253,7 @@ export default function CheckoutPage({
         billing_country_code: default_country_code,
         billing_phone: '',
         paypal_conversion_confirmed: false,
+        return_policy_agreement: false,
     });
 
     const normalizedPayload = () => {
@@ -792,6 +794,25 @@ export default function CheckoutPage({
                                 />
                             ) : null}
 
+                            <div className="rounded-[28px] border border-(--welcome-border-soft) bg-(--welcome-surface-3) p-5">
+                                <label className="flex items-start gap-3 text-sm text-(--welcome-strong)">
+                                    <input
+                                        type="checkbox"
+                                        checked={form.data.return_policy_agreement}
+                                        onChange={(event) => form.setData('return_policy_agreement', event.target.checked)}
+                                        className="mt-1 h-4 w-4 rounded border-(--welcome-border)"
+                                    />
+                                    <span>
+                                        I agree to the{' '}
+                                        <Link href={returnPolicy()} className="underline underline-offset-4">
+                                            return policy
+                                        </Link>
+                                        .
+                                    </span>
+                                </label>
+                                <InputError message={form.errors.return_policy_agreement} />
+                            </div>
+
                             {form.data.payment_method !== 'paypal_card' ? (
                                 <button
                                     type="submit"
@@ -801,7 +822,8 @@ export default function CheckoutPage({
                                         stripeProcessing ||
                                         form.data.payment_method === '' ||
                                         (form.data.payment_method === 'stripe' && !stripe_configured) ||
-                                        (form.data.payment_method === 'paypal' && Boolean(isPayPalUnavailable))
+                                        (form.data.payment_method === 'paypal' && Boolean(isPayPalUnavailable)) ||
+                                        !form.data.return_policy_agreement
                                     }
                                     className="inline-flex w-full items-center justify-center rounded-full border border-(--welcome-strong) px-4 py-3 text-xs font-semibold tracking-[0.3em] text-(--welcome-strong) uppercase transition hover:bg-(--welcome-strong) hover:text-(--welcome-on-strong) disabled:cursor-not-allowed disabled:opacity-70"
                                 >

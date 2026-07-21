@@ -10,9 +10,9 @@ class ShipmentLabelPdfGenerator
     /**
      * @param  array<string, mixed>  $label
      */
-    public function generate(array $label): string
+    public function generate(array $label, string $view = 'fulfillment.shipment-label'): string
     {
-        $html = view('fulfillment.shipment-label', [
+        $html = view($view, [
             'label' => $label,
             'printMode' => 'pdf',
         ])->render();

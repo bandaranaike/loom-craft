@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreOrderRefundRequest;
 use App\Http\Requests\Admin\StoreOrderReturnRequest;
+use App\Http\Requests\Admin\StoreVendorReimbursementRequest;
 use App\Http\Requests\Admin\UpdateOrderReturnStatusRequest;
 use App\Http\Requests\Admin\UpdateOrderReturnTrackingRequest;
 use App\Models\Order;
@@ -99,5 +101,42 @@ class OrderReturnController extends Controller
         );
 
         return back()->with('status', 'Return tracking updated.');
+    }
+
+    public function storeRefund(
+        StoreOrderRefundRequest $request,
+        Order $order,
+        OrderReturn $orderReturn,
+    ): RedirectResponse {
+        if ($orderReturn->order_id !== $order->id) {
+            abort(404);
+        }
+
+        $validated = $request->validated();
+        $this->fulfillmentStatusService->recordRefund(
+            order: $order,
+            orderReturn: $orderReturn,
+            actor: $request->user(),
+            method: $validated['refund_method'],
+            status: $validated['refund_status'],
+            amount: $validated['amount'],
+            refundReference: $validated['refund_reference'] ?? null,
+            providerReference: $validated['provider_reference'] ?? null,
+            note: $validated['note'] ?? null,
+        );
+
+        return back()->with('status', 'Refund record saved.');
+    }
+
+    public function storeVendorReimbursement(StoreVendorReimbursementRequest $request, Order $order, OrderReturn $orderReturn): RedirectResponse
+    {
+        if ($orderReturn->order_id !== $order->id) {
+            abort(404);
+        }
+
+        $validated = $request->validated();
+        $this->fulfillmentStatusService->recordVendorReimbursement($order, $orderReturn, $request->user(), $validated['amount'], $validated['status'], $validated['reference'] ?? null, $validated['note'] ?? null);
+
+        return back()->with('status', 'Vendor reimbursement recorded.');
     }
 }

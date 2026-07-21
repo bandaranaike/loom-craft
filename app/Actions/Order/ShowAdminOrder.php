@@ -27,7 +27,7 @@ class ShowAdminOrder
         Gate::authorize('viewAny', Order::class);
 
         $order = Order::query()
-            ->with(['items.product.vendor', 'addresses', 'payment', 'user', 'shipments.shippingCarrier', 'shipments.shippingService', 'shipments.items.orderItem.product', 'shipments.items.orderItem.vendor'])
+            ->with(['items.product.vendor', 'addresses', 'payment', 'user', 'shipments.shippingCarrier', 'shipments.shippingService', 'shipments.items.orderItem.product', 'shipments.items.orderItem.vendor', 'returns.items.orderItem.product', 'returns.evidence', 'returns.refunds'])
             ->findOrFail($orderId);
 
         $payment = $order->payment;
@@ -132,6 +132,40 @@ class ShowAdminOrder
             $this->shippingCarriers(),
             Gate::allows('manageOffline', $order),
             Gate::allows('delete', $order),
+            $order->returns->map(static fn ($return): array => [
+                'id' => $return->id,
+                'return_number' => $return->return_number,
+                'status' => $return->status,
+                'reason' => $return->reason,
+                'resolution' => $return->resolution,
+                'customer_note' => $return->customer_note,
+                'customer_email' => $return->customer_email,
+                'vendor_reimbursement_amount' => $return->vendor_reimbursement_amount,
+                'vendor_reimbursement_currency' => $return->vendor_reimbursement_currency,
+                'vendor_reimbursement_status' => $return->vendor_reimbursement_status,
+                'vendor_reimbursement_reference' => $return->vendor_reimbursement_reference,
+                'requested_at' => $return->requested_at?->toIso8601String(),
+                'items' => $return->items->map(static fn ($item): array => [
+                    'id' => $item->order_item_id,
+                    'name' => $item->orderItem?->product?->name ?? 'Product',
+                    'quantity' => $item->quantity,
+                    'resolution' => $item->resolution,
+                ])->values()->all(),
+                'evidence' => $return->evidence->map(static fn ($evidence): array => [
+                    'original_name' => $evidence->original_name,
+                    'mime_type' => $evidence->mime_type,
+                    'size' => $evidence->size,
+                ])->values()->all(),
+                'refunds' => $return->refunds->map(static fn ($refund): array => [
+                    'id' => $refund->id,
+                    'method' => $refund->method,
+                    'status' => $refund->status,
+                    'amount' => (string) $refund->amount,
+                    'currency' => $refund->currency,
+                    'refund_reference' => $refund->refund_reference,
+                    'completed_at' => $refund->completed_at?->toIso8601String(),
+                ])->values()->all(),
+            ])->values()->all(),
         );
     }
 

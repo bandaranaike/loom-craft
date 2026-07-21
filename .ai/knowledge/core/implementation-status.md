@@ -1,6 +1,6 @@
 # LoomCraft — Implementation Status (Code-Verified)
 
-Last reviewed: 2026-07-02
+Last reviewed: 2026-07-20
 Scope: Verified against `routes/web.php`, `routes/settings.php`, `app/Http/Controllers`, `app/Actions`, `app/Services`, `resources/js/pages`, and `tests`.
 
 Aligned with `.ai/knowledge/core/architecture.md`, `.ai/knowledge/core/implementation-guide.md`, `.ai/knowledge/core/best-practices.md`, `.ai/knowledge/core/guardrails.md`, `.ai/knowledge/core/db-schema.md`, and `.ai/knowledge/core/order-process.md`.
@@ -75,6 +75,7 @@ Aligned with `.ai/knowledge/core/architecture.md`, `.ai/knowledge/core/implement
 - Shipment labels now use active-site branding and return addresses, derive parcel item count/styles/materials from assigned shipment items, and accept admin-edited parcel overrides from the admin order page.
 - Admin order detail layout now places order summary and payment proof in the left desktop column while keeping shipment operations on the right.
 - Admin mobile sticker payloads now include order/invoice/shipment identifiers plus parcel metrics and selected variation dimensions.
+- Customer cancellation and return workflows are in progress: authenticated and guest return requests use expiring access tokens, policy/evidence capture, admin status transitions, manual refund and vendor reimbursement records, and printable return labels.
 
 ### Vendor Features
 - Vendor registration form and submission (`/vendor/register`).

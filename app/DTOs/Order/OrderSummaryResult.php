@@ -36,6 +36,11 @@ class OrderSummaryResult
         public ?array $paymentProof,
         public ?array $progress = null,
         public bool $canUploadPaymentProof = false,
+        public bool $canCancel = false,
+        public ?string $cancellationMessage = null,
+        public bool $canRequestReturn = false,
+        public ?string $returnUrl = null,
+        public ?array $returnRequest = null,
     ) {}
 
     /**
@@ -63,6 +68,11 @@ class OrderSummaryResult
             'payment_proof' => $this->paymentProof,
             'progress' => $this->progress,
             'can_upload_payment_proof' => $this->canUploadPaymentProof,
+            'can_cancel' => $this->canCancel,
+            'cancellation_message' => $this->cancellationMessage,
+            'can_request_return' => $this->canRequestReturn,
+            'return_url' => $this->returnUrl,
+            'return_request' => $this->returnRequest,
             'items' => array_map(
                 static fn (OrderItemSummary $item): array => $item->toArray(),
                 $this->items,

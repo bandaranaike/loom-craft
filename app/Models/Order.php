@@ -31,6 +31,9 @@ class Order extends Model
         'total',
         'shipping_responsibility',
         'placed_at',
+        'cancelled_at',
+        'cancellation_reason',
+        'cancelled_by',
     ];
 
     protected static function booted(): void
@@ -72,6 +75,7 @@ class Order extends Model
     {
         return [
             'placed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
             'deleted_at' => 'datetime',
         ];
     }
@@ -128,6 +132,11 @@ class Order extends Model
     public function complaints(): HasMany
     {
         return $this->hasMany(Complaint::class);
+    }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(OrderRefund::class);
     }
 
     public function disputes(): HasMany

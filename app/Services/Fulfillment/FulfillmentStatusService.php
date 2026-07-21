@@ -14,6 +14,7 @@ use App\Models\Complaint;
 use App\Models\FulfillmentStatusHistory;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderRefund;
 use App\Models\OrderReturn;
 use App\Models\Payment;
 use App\Models\Shipment;
@@ -21,6 +22,7 @@ use App\Models\ShippingCarrier;
 use App\Models\ShippingService;
 use App\Models\User;
 use App\Services\OrderCustomerNotifier;
+use App\ValueObjects\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -475,6 +477,76 @@ class FulfillmentStatusService
             reason: $reason,
             note: $note,
         );
+    }
+
+    public function recordRefund(
+        Order $order,
+        OrderReturn $orderReturn,
+        User $actor,
+        string $method,
+        string $status,
+        string $amount,
+        ?string $refundReference = null,
+        ?string $providerReference = null,
+        ?string $note = null,
+    ): OrderRefund {
+        if ($actor->role !== 'admin' || $orderReturn->order_id !== $order->id) {
+            throw new InvalidArgumentException('The requested refund record is not allowed.');
+        }
+
+        $refundAmount = Money::fromString($amount);
+        $orderTotal = Money::fromString((string) $order->total);
+
+        if ((float) $refundAmount->amount > (float) $orderTotal->amount) {
+            throw new InvalidArgumentException('The refund cannot exceed the order total.');
+        }
+
+        return DB::transaction(function () use ($order, $orderReturn, $actor, $method, $status, $refundAmount, $refundReference, $providerReference, $note): OrderRefund {
+            $refund = $order->refunds()->create([
+                'order_return_id' => $orderReturn->id,
+                'payment_id' => $order->payment?->id,
+                'recorded_by' => $actor->id,
+                'method' => $method,
+                'status' => $status,
+                'amount' => $refundAmount->amount,
+                'currency' => $order->currency,
+                'provider_reference' => $providerReference,
+                'refund_reference' => $refundReference,
+                'note' => $note,
+                'completed_at' => $status === 'completed' ? now() : null,
+            ]);
+
+            $this->recordHistory(
+                order: $order,
+                orderReturn: $orderReturn,
+                payment: $order->payment,
+                domain: FulfillmentStatusDomain::Payment,
+                actor: $actor,
+                fromStatus: null,
+                toStatus: 'refund_'.$status,
+                reason: 'return_refund_recorded',
+                note: $note,
+            );
+
+            return $refund;
+        });
+    }
+
+    public function recordVendorReimbursement(Order $order, OrderReturn $orderReturn, User $actor, string $amount, string $status, ?string $reference = null, ?string $note = null): void
+    {
+        if ($actor->role !== 'admin' || $orderReturn->order_id !== $order->id) {
+            throw new InvalidArgumentException('The requested vendor reimbursement update is not allowed.');
+        }
+
+        $orderReturn->update([
+            'vendor_reimbursement_amount' => Money::fromString($amount)->amount,
+            'vendor_reimbursement_currency' => $order->currency,
+            'vendor_reimbursement_status' => $status,
+            'vendor_reimbursement_reference' => $reference,
+            'vendor_reimbursed_at' => $status === 'paid' ? now() : null,
+        ]);
+
+        $this->recordHistory(order: $order, orderReturn: $orderReturn, payment: $order->payment, domain: FulfillmentStatusDomain::Payment, actor: $actor, fromStatus: null, toStatus: 'vendor_reimbursement_'.$status, reason: 'vendor_reimbursement_recorded', note: $note);
     }
 
     public function updateReturnTracking(

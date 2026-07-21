@@ -74,4 +74,9 @@ class Payment extends Model
     {
         return $this->hasMany(FulfillmentStatusHistory::class);
     }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(OrderRefund::class);
+    }
 }

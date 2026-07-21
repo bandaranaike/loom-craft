@@ -10,6 +10,8 @@ import {
     updateShipmentTracking as adminOrderUpdateShipmentTracking,
     updateStatus as adminOrderUpdateStatus,
 } from '@/actions/App/Http/Controllers/Admin/OrderController';
+import { storeRefund, storeVendorReimbursement, updateStatus as updateReturnStatus } from '@/actions/App/Http/Controllers/Admin/OrderReturnController';
+import { download as downloadReturnLabel, default as returnLabel } from '@/actions/App/Http/Controllers/Admin/OrderReturnLabelController';
 import adminOrderShipmentLabel from '@/actions/App/Http/Controllers/Admin/OrderShipmentLabelController';
 import InputError from '@/components/input-error';
 import OrderStatusBadge, { statusLabel } from '@/components/order-status-badge';
@@ -123,6 +125,23 @@ type AdminOrderSummary = {
     shipping_carriers: ShippingCarrierOption[];
     can_manage_offline: boolean;
     can_delete: boolean;
+    returns: {
+        id: number;
+        return_number: string | null;
+        status: string;
+        reason: string;
+        resolution: string | null;
+        customer_note: string | null;
+        customer_email: string | null;
+        vendor_reimbursement_amount: string | null;
+        vendor_reimbursement_currency: string | null;
+        vendor_reimbursement_status: string | null;
+        vendor_reimbursement_reference: string | null;
+        requested_at: string | null;
+        items: { id: number; name: string; quantity: number; resolution: string | null }[];
+        evidence: { original_name: string; mime_type: string; size: number }[];
+        refunds: { id: number; method: string; status: string; amount: string; currency: string; refund_reference: string | null; completed_at: string | null }[];
+    }[];
 };
 
 type AdminOrderShowProps = {
@@ -217,6 +236,9 @@ export default function AdminOrderShow() {
     // Then use it in the component:
     const parcelForm = useForm(getParcelFormData(order.shipment));
     const deleteForm = useForm({});
+    const returnStatusForm = useForm({ return_status: 'approved', reason: '', note: '', resolution: 'refund' });
+    const refundForm = useForm({ refund_method: order.payment_method === 'stripe' ? 'stripe' : order.payment_method === 'paypal' || order.payment_method === 'paypal_card' ? 'paypal' : 'bank_transfer', refund_status: 'completed', amount: order.total, refund_reference: '', provider_reference: '', note: '' });
+    const reimbursementForm = useForm({ amount: '', status: 'paid', reference: '', note: '' });
     const deliveryEvidenceForm = useForm<{
         recipient_name: string;
         proof_reference: string;
@@ -871,6 +893,62 @@ export default function AdminOrderShow() {
                                 </div>
                             </div>
                         )}
+
+                        {order.returns.map((orderReturn) => (
+                            <div key={orderReturn.id} className="rounded-[28px] border border-(--welcome-border-soft) bg-(--welcome-surface-3) p-6">
+                                <p className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">Return {orderReturn.return_number ?? `#${orderReturn.id}`}</p>
+                                <div className="mt-3 flex flex-wrap items-center gap-2">
+                                    <OrderStatusBadge status={orderReturn.status} domain="return" />
+                                    <span className="text-xs text-(--welcome-body-text)">{orderReturn.reason.replaceAll('_', ' ')}</span>
+                                </div>
+                                <p className="mt-3 text-sm text-(--welcome-body-text)">{orderReturn.customer_note ?? 'No customer note provided.'}</p>
+                                <div className="mt-4 space-y-2 text-sm text-(--welcome-body-text)">
+                                    {orderReturn.items.map((item) => <div key={item.id} className="flex justify-between gap-4"><span>{item.name}</span><span>Qty {item.quantity}</span></div>)}
+                                </div>
+                                {orderReturn.evidence.length > 0 && <p className="mt-4 text-xs text-(--welcome-body-text)">Evidence: {orderReturn.evidence.map((evidence) => evidence.original_name).join(', ')}</p>}
+                                <div className="mt-4 flex flex-wrap gap-3">
+                                    <a href={returnLabel({ order: order.id, orderReturn: orderReturn.id }).url} target="_blank" rel="noreferrer" className="rounded-full border border-(--welcome-border) px-4 py-2 text-xs font-semibold tracking-[0.2em] text-(--welcome-strong) uppercase">Open return label</a>
+                                    <a href={downloadReturnLabel({ order: order.id, orderReturn: orderReturn.id }).url} className="rounded-full border border-(--welcome-strong) bg-(--welcome-strong) px-4 py-2 text-xs font-semibold tracking-[0.2em] text-(--welcome-on-strong) uppercase">Download return label</a>
+                                </div>
+                                {!['closed', 'cancelled', 'resolved'].includes(orderReturn.status) && (
+                                    <form onSubmit={(event) => { event.preventDefault(); returnStatusForm.patch(updateReturnStatus({ order: order.id, orderReturn: orderReturn.id }).url, { preserveScroll: true }); }} className="mt-5 space-y-3 border-t border-(--welcome-border-soft) pt-5">
+                                        <p className="text-xs tracking-[0.2em] text-(--welcome-muted-text) uppercase">Update return</p>
+                                        <div className="grid gap-3 md:grid-cols-3">
+                                            <select value={returnStatusForm.data.return_status} onChange={(event) => returnStatusForm.setData('return_status', event.target.value)} className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm"><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="in_transit">In transit</option><option value="received_by_admin">Received by admin</option><option value="inspected">Inspected</option><option value="vendor_review">Vendor review</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+                                            <select value={returnStatusForm.data.resolution} onChange={(event) => returnStatusForm.setData('resolution', event.target.value)} className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm"><option value="refund">Refund</option><option value="replacement">Replacement</option><option value="alternative">Alternative product</option><option value="wait_stock">Wait for stock</option></select>
+                                            <input value={returnStatusForm.data.note} onChange={(event) => returnStatusForm.setData('note', event.target.value)} placeholder="Admin note" className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm" />
+                                        </div>
+                                        <InputError message={returnStatusForm.errors.return_status} />
+                                        <button type="submit" disabled={returnStatusForm.processing} className="rounded-full border border-(--welcome-strong) px-4 py-2 text-xs font-semibold tracking-[0.2em] text-(--welcome-strong) uppercase disabled:opacity-60">Save return status</button>
+                                    </form>
+                                )}
+                                {(orderReturn.resolution === 'refund' || orderReturn.status === 'inspected' || orderReturn.status === 'resolved') && (
+                                    <form onSubmit={(event) => { event.preventDefault(); refundForm.post(storeRefund({ order: order.id, orderReturn: orderReturn.id }).url, { preserveScroll: true }); }} className="mt-5 space-y-3 border-t border-(--welcome-border-soft) pt-5">
+                                        <p className="text-xs tracking-[0.2em] text-(--welcome-muted-text) uppercase">Record refund</p>
+                                        <div className="grid gap-3 md:grid-cols-3">
+                                            <select value={refundForm.data.refund_method} onChange={(event) => refundForm.setData('refund_method', event.target.value)} className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm"><option value="stripe">Stripe</option><option value="paypal">PayPal</option><option value="bank_transfer">Bank transfer</option></select>
+                                            <input type="number" step="0.01" min="0.01" value={refundForm.data.amount} onChange={(event) => refundForm.setData('amount', event.target.value)} className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm" />
+                                            <input value={refundForm.data.refund_reference} onChange={(event) => refundForm.setData('refund_reference', event.target.value)} placeholder="Refund reference" className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm" />
+                                        </div>
+                                        <InputError message={refundForm.errors.amount} />
+                                        <button type="submit" disabled={refundForm.processing} className="rounded-full border border-(--welcome-strong) px-4 py-2 text-xs font-semibold tracking-[0.2em] text-(--welcome-strong) uppercase disabled:opacity-60">Save refund record</button>
+                                    </form>
+                                )}
+                                {orderReturn.refunds.length > 0 && <div className="mt-4 space-y-2 text-xs text-(--welcome-body-text)">{orderReturn.refunds.map((refund) => <p key={refund.id}>{refund.method} · {refund.status} · {formatMoney(refund.amount, refund.currency)} · {refund.refund_reference ?? 'No reference'}</p>)}</div>}
+                                <form onSubmit={(event) => { event.preventDefault(); reimbursementForm.post(storeVendorReimbursement({ order: order.id, orderReturn: orderReturn.id }).url, { preserveScroll: true }); }} className="mt-5 space-y-3 border-t border-(--welcome-border-soft) pt-5">
+                                    <p className="text-xs tracking-[0.2em] text-(--welcome-muted-text) uppercase">Vendor reimbursement</p>
+                                    <p className="text-xs text-(--welcome-body-text)">Record the amount the vendor must repay after the returned product is received.</p>
+                                    <div className="grid gap-3 md:grid-cols-3">
+                                        <input type="number" step="0.01" min="0.01" value={reimbursementForm.data.amount} onChange={(event) => reimbursementForm.setData('amount', event.target.value)} placeholder="Amount" className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm" />
+                                        <select value={reimbursementForm.data.status} onChange={(event) => reimbursementForm.setData('status', event.target.value)} className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm"><option value="pending">Pending</option><option value="paid">Paid</option><option value="failed">Failed</option></select>
+                                        <input value={reimbursementForm.data.reference} onChange={(event) => reimbursementForm.setData('reference', event.target.value)} placeholder="Reference" className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm" />
+                                    </div>
+                                    <InputError message={reimbursementForm.errors.amount} />
+                                    <button type="submit" disabled={reimbursementForm.processing} className="rounded-full border border-(--welcome-strong) px-4 py-2 text-xs font-semibold tracking-[0.2em] text-(--welcome-strong) uppercase disabled:opacity-60">Save reimbursement</button>
+                                </form>
+                                {orderReturn.vendor_reimbursement_status && <p className="mt-3 text-xs text-(--welcome-body-text)">Vendor reimbursement: {orderReturn.vendor_reimbursement_status} · {orderReturn.vendor_reimbursement_amount} {orderReturn.vendor_reimbursement_currency ?? order.currency} · {orderReturn.vendor_reimbursement_reference ?? 'No reference'}</p>}
+                            </div>
+                        ))}
 
                         {order.can_manage_offline && (
                             <form

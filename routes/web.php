@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ContactSubmissionController as AdminContactSubmis
 use App\Http\Controllers\Admin\FeedbackController as AdminFeedbackController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\OrderReturnController as AdminOrderReturnController;
+use App\Http\Controllers\Admin\OrderReturnLabelController as AdminOrderReturnLabelController;
 use App\Http\Controllers\Admin\OrderShipmentLabelController as AdminOrderShipmentLabelController;
 use App\Http\Controllers\Admin\ProductApprovalController;
 use App\Http\Controllers\Admin\ProductCategoryController as AdminProductCategoryController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\CheckoutPayPalController;
 use App\Http\Controllers\CheckoutStripeController;
 use App\Http\Controllers\ConnectedDeviceController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CustomerReturnController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LoomWeaveDemoController;
@@ -53,6 +55,18 @@ Route::get('privacy-policy', fn () => Inertia::render('privacy-policy'))
     ->name('privacy-policy');
 Route::get('terms-of-service', fn () => Inertia::render('terms-of-service'))
     ->name('terms-of-service');
+Route::get('return-policy', fn () => Inertia::render('return-policy'))
+    ->name('return-policy');
+Route::get('return-request', [CustomerReturnController::class, 'requestForm'])
+    ->name('return-request');
+Route::post('return-request', [CustomerReturnController::class, 'requestAccessLink'])
+    ->middleware('throttle:5,1')
+    ->name('returns.access-link.store');
+Route::get('return/{token}', [CustomerReturnController::class, 'guestShow'])
+    ->name('returns.guest.show');
+Route::post('return/{token}', [CustomerReturnController::class, 'guestStore'])
+    ->middleware('throttle:10,1')
+    ->name('returns.guest.store');
 Route::get('manage-plans', fn () => Inertia::render('manage-plans'))
     ->name('plans.manage');
 Route::get('robots.txt', function () {
@@ -275,6 +289,18 @@ Route::get('orders/{order:public_id}/confirmation', [OrderConfirmationController
     ->name('orders.confirmation');
 Route::get('orders/{order:public_id}', [OrderController::class, 'show'])
     ->name('orders.show');
+Route::get('orders/{order:public_id}/return', [CustomerReturnController::class, 'create'])
+    ->middleware('auth')
+    ->name('orders.returns.create');
+Route::post('orders/{order:public_id}/return', [CustomerReturnController::class, 'store'])
+    ->middleware('auth')
+    ->name('orders.returns.store');
+Route::post('orders/{order:public_id}/return/cancel', [CustomerReturnController::class, 'cancel'])
+    ->middleware('auth')
+    ->name('orders.returns.cancel');
+Route::post('orders/{order:public_id}/cancel', [OrderController::class, 'cancel'])
+    ->middleware('auth')
+    ->name('orders.cancel');
 Route::post('orders/{order:public_id}/bank-transfer-slip', [OrderBankTransferSlipController::class, 'store'])
     ->name('orders.bank-transfer-slip.store');
 
@@ -371,6 +397,10 @@ Route::middleware(['auth'])->group(function () {
             ->name('admin.orders.returns.status.update');
         Route::patch('orders/{order}/returns/{orderReturn}/tracking', [AdminOrderReturnController::class, 'updateTracking'])
             ->name('admin.orders.returns.tracking.update');
+        Route::post('orders/{order}/returns/{orderReturn}/refund', [AdminOrderReturnController::class, 'storeRefund'])
+            ->name('admin.orders.returns.refund.store');
+        Route::post('orders/{order}/returns/{orderReturn}/vendor-reimbursement', [AdminOrderReturnController::class, 'storeVendorReimbursement'])
+            ->name('admin.orders.returns.vendor-reimbursement.store');
         Route::post('orders/{order}/complaints', [AdminComplaintController::class, 'store'])
             ->name('admin.orders.complaints.store');
         Route::patch('complaints/{complaint}/status', [AdminComplaintController::class, 'updateStatus'])
@@ -379,6 +409,10 @@ Route::middleware(['auth'])->group(function () {
             ->name('admin.orders.shipments.label.show');
         Route::get('orders/{order}/shipments/{shipment}/label.pdf', [AdminOrderShipmentLabelController::class, 'download'])
             ->name('admin.orders.shipments.label.download');
+        Route::get('orders/{order}/returns/{orderReturn}/label', AdminOrderReturnLabelController::class)
+            ->name('admin.orders.returns.label.show');
+        Route::get('orders/{order}/returns/{orderReturn}/label.pdf', [AdminOrderReturnLabelController::class, 'download'])
+            ->name('admin.orders.returns.label.download');
         Route::patch('orders/{order}/offline', [AdminOrderController::class, 'updateOffline'])
             ->name('admin.orders.offline.update');
         Route::delete('orders/{order}', [AdminOrderController::class, 'destroy'])

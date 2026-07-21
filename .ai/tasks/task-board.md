@@ -12,6 +12,7 @@ Last updated: 2026-07-09
 
 ## In Progress
 
+- [fulfillment/customer-order-cancellation-and-returns](/var/www/loom-craft/.ai/tasks/planned/fulfillment/customer-order-cancellation-and-returns.md)
 - [fulfillment/end-to-end-order-fulfillment-platform](/var/www/loom-craft/.ai/tasks/in-progress/fulfillment/end-to-end-order-fulfillment-platform.md)
 - [fulfillment/admin-order-shipment-enhancements](/var/www/loom-craft/.ai/tasks/in-progress/fulfillment/admin-order-shipment-enhancements.md)
 - [fulfillment/shipment-label-layout-corrections](/var/www/loom-craft/.ai/tasks/in-progress/fulfillment/shipment-label-layout-corrections.md)

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { privacyPolicy, termsOfService } from '@/routes';
+import { privacyPolicy, returnPolicy, termsOfService } from '@/routes';
 
 type LegalLinksProps = {
     className?: string;
@@ -17,6 +17,9 @@ export default function LegalLinks({
             </Link>
             <Link href={privacyPolicy()} className={linkClassName}>
                 Privacy Policy
+            </Link>
+            <Link href={returnPolicy()} className={linkClassName}>
+                Return Policy
             </Link>
         </div>
     );

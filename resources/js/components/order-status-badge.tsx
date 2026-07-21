@@ -1,7 +1,7 @@
 import { AlertTriangle, Banknote, CheckCircle2, CircleDashed, ClipboardCheck, CreditCard, Package, PackageCheck, ShieldCheck, Truck, XCircle, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type StatusDomain = 'order' | 'payment' | 'shipment' | 'generic';
+export type StatusDomain = 'order' | 'payment' | 'shipment' | 'return' | 'generic';
 
 type StatusTone = 'danger' | 'info' | 'neutral' | 'success' | 'warning';
 
@@ -50,6 +50,16 @@ const shipmentStatuses: Record<string, StatusConfig> = {
     vendor_preparing: { label: 'Preparing', tone: 'warning', icon: Package },
 };
 
+const returnStatuses: Record<string, StatusConfig> = {
+    approved: { label: 'Approved', tone: 'info', icon: ClipboardCheck },
+    cancelled: { label: 'Cancelled', tone: 'danger', icon: XCircle },
+    closed: { label: 'Closed', tone: 'neutral', icon: PackageCheck },
+    in_transit: { label: 'In transit', tone: 'info', icon: Truck },
+    received_by_admin: { label: 'Received by admin', tone: 'info', icon: Package },
+    rejected: { label: 'Rejected', tone: 'danger', icon: XCircle },
+    resolved: { label: 'Resolved', tone: 'success', icon: CheckCircle2 },
+};
+
 const toneClasses: Record<StatusTone, string> = {
     danger: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-200',
     info: 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-200',
@@ -76,6 +86,10 @@ const statusConfig = (status: string, domain: StatusDomain): StatusConfig => {
 
     if (domain === 'shipment' && shipmentStatuses[status]) {
         return shipmentStatuses[status];
+    }
+
+    if (domain === 'return' && returnStatuses[status]) {
+        return returnStatuses[status];
     }
 
     return {

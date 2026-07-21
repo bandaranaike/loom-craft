@@ -36,6 +36,7 @@ class StoreCheckoutRequest extends FormRequest
                 Rule::excludeIf(! in_array($this->input('payment_method'), ['paypal', 'paypal_card'], true)),
                 'accepted',
             ],
+            'return_policy_agreement' => ['accepted'],
 
             'shipping_full_name' => ['required', 'string', 'max:150'],
             'shipping_line1' => ['required', 'string', 'max:255'],
@@ -72,6 +73,7 @@ class StoreCheckoutRequest extends FormRequest
             'payment_method.required' => 'Select a payment method.',
             'payment_method.in' => 'Select a valid payment method.',
             'paypal_conversion_confirmed.accepted' => 'Confirm the LKR to USD conversion before continuing to PayPal.',
+            'return_policy_agreement.accepted' => 'Please agree to the return policy before placing your order.',
             'shipping_full_name.required' => 'Enter the shipping recipient name.',
             'shipping_line1.required' => 'Enter the shipping street address.',
             'shipping_city.required' => 'Enter the shipping city.',

@@ -1,5 +1,6 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { store as storeBankTransferSlip } from '@/actions/App/Http/Controllers/OrderBankTransferSlipController';
+import { cancel as cancelOrder } from '@/actions/App/Http/Controllers/OrderController';
 import OrderAddressCard from '@/components/order-address-card';
 import OrderBankTransferSlipPanel from '@/components/order-bank-transfer-slip-panel';
 import OrderProgress from '@/components/order-progress';
@@ -72,6 +73,16 @@ type OrderSummary = {
         }[];
     } | null;
     can_upload_payment_proof: boolean;
+    can_cancel: boolean;
+    cancellation_message: string | null;
+    can_request_return: boolean;
+    return_url: string | null;
+    return_request: {
+        return_number: string | null;
+        status: string;
+        can_cancel: boolean;
+        cancel_url: string;
+    } | null;
     items: OrderItem[];
     addresses: OrderAddress[];
 };
@@ -85,6 +96,7 @@ export default function OrderShow() {
     const slipForm = useForm<{ slip: File | null }>({
         slip: null,
     });
+    const cancellationForm = useForm({});
 
     const shipping = order.addresses.find((address) => address.type === 'shipping');
     const billing = order.addresses.find((address) => address.type === 'billing');
@@ -135,6 +147,57 @@ export default function OrderShow() {
                         </div>
 
                         <OrderProgress progress={order.progress} />
+
+                        {(order.can_cancel || order.cancellation_message) && (
+                            <div className="rounded-[28px] border border-(--welcome-border-soft) bg-(--welcome-surface-3) p-6">
+                                <div className="space-y-2">
+                                    <p className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">Order cancellation</p>
+                                    <p className="text-sm leading-6 text-(--welcome-body-text)">
+                                        {order.cancellation_message ?? 'You can cancel this order before it is dispatched.'}
+                                    </p>
+                                </div>
+                                {order.can_cancel && (
+                                    <button
+                                        type="button"
+                                        disabled={cancellationForm.processing}
+                                        onClick={() => {
+                                            if (! window.confirm('Cancel this order? Any eligible refund will be processed within two working days.')) {
+                                                return;
+                                            }
+
+                                            cancellationForm.post(cancelOrder(order.public_id ?? `${order.id}`).url, {
+                                                preserveScroll: true,
+                                            });
+                                        }}
+                                        className="mt-4 inline-flex rounded-full border border-red-700 px-4 py-2 text-xs font-semibold tracking-[0.2em] text-red-700 uppercase transition hover:bg-red-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
+                                        {cancellationForm.processing ? 'Cancelling…' : 'Cancel order'}
+                                    </button>
+                                )}
+                            </div>
+                        )}
+
+                        {order.can_request_return && order.return_url && (
+                            <div className="rounded-[28px] border border-(--welcome-border-soft) bg-(--welcome-surface-3) p-6">
+                                <p className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">Need help with an item?</p>
+                                <p className="mt-2 text-sm leading-6 text-(--welcome-body-text)">We are sorry if something arrived damaged or incorrect. Submit a return request within seven days of delivery.</p>
+                                <Link href={order.return_url} className="mt-4 inline-flex rounded-full border border-(--welcome-strong) px-4 py-2 text-xs font-semibold tracking-[0.2em] text-(--welcome-strong) uppercase transition hover:bg-(--welcome-strong) hover:text-(--welcome-on-strong)">
+                                    Request a return
+                                </Link>
+                            </div>
+                        )}
+
+                        {order.return_request && (
+                            <div className="rounded-[28px] border border-(--welcome-border-soft) bg-(--welcome-surface-3) p-6">
+                                <p className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">Return request {order.return_request.return_number}</p>
+                                <p className="mt-2 text-sm text-(--welcome-body-text)">Current status: {order.return_request.status.replaceAll('_', ' ')}</p>
+                                {order.return_request.can_cancel && (
+                                    <button type="button" onClick={() => cancellationForm.post(order.return_request?.cancel_url ?? '', { preserveScroll: true })} disabled={cancellationForm.processing} className="mt-4 rounded-full border border-red-700 px-4 py-2 text-xs font-semibold tracking-[0.2em] text-red-700 uppercase disabled:opacity-60">
+                                        Cancel return request
+                                    </button>
+                                )}
+                            </div>
+                        )}
 
                         <div className="rounded-[28px] border border-(--welcome-border-soft) bg-(--welcome-surface-3) p-6">
                             <p className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">Items</p>
