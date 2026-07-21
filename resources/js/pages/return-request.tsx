@@ -32,6 +32,7 @@ type ReturnFormData = {
     items: { order_item_id: number; quantity: number }[];
     reason: string;
     resolution: 'refund' | 'replacement';
+    return_handling: 'physical' | 'evidence_only';
     customer_note: string;
     customer_phone: string;
     preferred_contact: 'email' | 'phone';
@@ -46,6 +47,7 @@ const reasons = [
     ['missing', 'Missing product or quantity'],
     ['expired', 'Expired product'],
     ['spoiled', 'Spoiled or unsafe food'],
+    ['unsafe', 'Unsafe food concern'],
     ['other', 'Other eligible issue'],
 ];
 
@@ -59,6 +61,7 @@ export default function ReturnRequestPage() {
         items: [],
         reason: '',
         resolution: 'refund',
+        return_handling: 'physical',
         customer_note: '',
         customer_phone: '',
         preferred_contact: 'email',
@@ -143,6 +146,7 @@ export default function ReturnRequestPage() {
                                 <section className="grid gap-4 rounded-[28px] border border-(--welcome-border-soft) bg-(--welcome-surface-3) p-6 md:grid-cols-2">
                                     <label className="space-y-2 text-sm text-(--welcome-strong)"><span>Reason</span><select value={form.data.reason} onChange={(event) => form.setData('reason', event.target.value)} className="w-full rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-4 py-3"><option value="">Select a reason</option>{reasons.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><InputError message={form.errors.reason} /></label>
                                     <label className="space-y-2 text-sm text-(--welcome-strong)"><span>Preferred resolution</span><select value={form.data.resolution} onChange={(event) => form.setData('resolution', event.target.value as ReturnFormData['resolution'])} className="w-full rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-4 py-3"><option value="refund">Refund</option><option value="replacement">Replacement</option></select><InputError message={form.errors.resolution} /></label>
+                                    {isFoodSite && <label className="space-y-2 text-sm text-(--welcome-strong)"><span>Return handling</span><select value={form.data.return_handling} onChange={(event) => form.setData('return_handling', event.target.value as ReturnFormData['return_handling'])} className="w-full rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-4 py-3"><option value="physical">Physical return if requested</option><option value="evidence_only">Evidence only (spoiled or unsafe food)</option></select><InputError message={form.errors.return_handling} /></label>}
                                     <label className="space-y-2 text-sm text-(--welcome-strong) md:col-span-2"><span>What happened?</span><textarea value={form.data.customer_note} onChange={(event) => form.setData('customer_note', event.target.value)} rows={5} className="w-full rounded-3xl border border-(--welcome-border) bg-(--welcome-surface-1) px-4 py-3" /><InputError message={form.errors.customer_note} /></label>
                                     <label className="space-y-2 text-sm text-(--welcome-strong)"><span>Phone number</span><input value={form.data.customer_phone} onChange={(event) => form.setData('customer_phone', event.target.value)} className="w-full rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-4 py-3" /><InputError message={form.errors.customer_phone} /></label>
                                     <label className="space-y-2 text-sm text-(--welcome-strong)"><span>Preferred contact</span><select value={form.data.preferred_contact} onChange={(event) => form.setData('preferred_contact', event.target.value as ReturnFormData['preferred_contact'])} className="w-full rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-4 py-3"><option value="email">Email</option><option value="phone">Phone</option></select></label>

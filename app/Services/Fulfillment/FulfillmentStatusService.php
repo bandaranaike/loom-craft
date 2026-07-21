@@ -21,10 +21,12 @@ use App\Models\Shipment;
 use App\Models\ShippingCarrier;
 use App\Models\ShippingService;
 use App\Models\User;
+use App\Notifications\ReturnCustomerNotification;
 use App\Services\OrderCustomerNotifier;
 use App\ValueObjects\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 
 class FulfillmentStatusService
@@ -477,6 +479,18 @@ class FulfillmentStatusService
             reason: $reason,
             note: $note,
         );
+
+        $event = match ($next) {
+            OrderReturnStatus::Approved => 'approved',
+            OrderReturnStatus::Rejected => 'rejected',
+            OrderReturnStatus::Inspected => 'inspected',
+            default => null,
+        };
+
+        if ($event !== null && filled($orderReturn->customer_email)) {
+            Notification::route('mail', $orderReturn->customer_email)
+                ->notify(new ReturnCustomerNotification($order, $orderReturn->fresh(), $event));
+        }
     }
 
     public function recordRefund(
@@ -485,7 +499,7 @@ class FulfillmentStatusService
         User $actor,
         string $method,
         string $status,
-        string $amount,
+        ?string $amount,
         ?string $refundReference = null,
         ?string $providerReference = null,
         ?string $note = null,
@@ -494,7 +508,9 @@ class FulfillmentStatusService
             throw new InvalidArgumentException('The requested refund record is not allowed.');
         }
 
-        $refundAmount = Money::fromString($amount);
+        $refundAmount = $amount === null || $amount === ''
+            ? $this->calculateReturnRefundAmount($order, $orderReturn)
+            : Money::fromString($amount);
         $orderTotal = Money::fromString((string) $order->total);
 
         if ((float) $refundAmount->amount > (float) $orderTotal->amount) {
@@ -528,8 +544,35 @@ class FulfillmentStatusService
                 note: $note,
             );
 
+            if (filled($orderReturn->customer_email) && $status === 'completed') {
+                Notification::route('mail', $orderReturn->customer_email)
+                    ->notify(new ReturnCustomerNotification($order, $orderReturn->fresh(), 'refund_completed'));
+            }
+
             return $refund;
         });
+    }
+
+    public function calculateReturnRefundAmount(Order $order, OrderReturn $orderReturn): Money
+    {
+        if ($orderReturn->order_id !== $order->id) {
+            throw new InvalidArgumentException('The requested refund calculation is not allowed.');
+        }
+
+        $order->loadMissing('items');
+        $orderReturn->loadMissing('items');
+        $returnedQuantity = $orderReturn->items->sum('quantity');
+        $orderedQuantity = $order->items->sum('quantity');
+        $returnedLineTotal = $orderReturn->items->sum(function ($returnItem) use ($order): float {
+            $orderItem = $order->items->firstWhere('id', $returnItem->order_item_id);
+
+            return $orderItem === null ? 0.0 : ((float) $orderItem->line_total / max((int) $orderItem->quantity, 1)) * (int) $returnItem->quantity;
+        });
+        $lineTotals = $order->items->sum(fn ($item): float => (float) $item->line_total);
+        $orderLevelAmount = max((float) $order->total - $lineTotals, 0.0);
+        $shippingAllocation = $orderedQuantity > 0 ? ($orderLevelAmount / $orderedQuantity) * $returnedQuantity : 0.0;
+
+        return Money::fromString(number_format($returnedLineTotal + $shippingAllocation, 2, '.', ''));
     }
 
     public function recordVendorReimbursement(Order $order, OrderReturn $orderReturn, User $actor, string $amount, string $status, ?string $reference = null, ?string $note = null): void

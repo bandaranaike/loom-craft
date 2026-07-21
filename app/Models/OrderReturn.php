@@ -37,6 +37,7 @@ class OrderReturn extends Model
         'policy_version',
         'admin_note',
         'resolution',
+        'return_handling',
         'inspected_condition',
         'admin_resolution_note',
         'replacement_product_id',

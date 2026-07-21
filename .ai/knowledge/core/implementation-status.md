@@ -75,7 +75,7 @@ Aligned with `.ai/knowledge/core/architecture.md`, `.ai/knowledge/core/implement
 - Shipment labels now use active-site branding and return addresses, derive parcel item count/styles/materials from assigned shipment items, and accept admin-edited parcel overrides from the admin order page.
 - Admin order detail layout now places order summary and payment proof in the left desktop column while keeping shipment operations on the right.
 - Admin mobile sticker payloads now include order/invoice/shipment identifiers plus parcel metrics and selected variation dimensions.
-- Customer cancellation and return workflows are in progress: authenticated and guest return requests use expiring access tokens, policy/evidence capture, admin status transitions, manual refund and vendor reimbursement records, and printable return labels.
+- Customer cancellation and return workflows are implemented: authenticated and guest return requests use expiring access tokens, policy/evidence capture, admin status transitions, manual quantity-based refund allocation, free replacement orders, vendor reimbursement records, food evidence-only handling, milestone notifications, and printable return labels.
 
 ### Vendor Features
 - Vendor registration form and submission (`/vendor/register`).

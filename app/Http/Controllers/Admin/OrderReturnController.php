@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Order\CreateReplacementOrder;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CreateReplacementOrderRequest;
 use App\Http\Requests\Admin\StoreOrderRefundRequest;
 use App\Http\Requests\Admin\StoreOrderReturnRequest;
 use App\Http\Requests\Admin\StoreVendorReimbursementRequest;
@@ -10,10 +12,13 @@ use App\Http\Requests\Admin\UpdateOrderReturnStatusRequest;
 use App\Http\Requests\Admin\UpdateOrderReturnTrackingRequest;
 use App\Models\Order;
 use App\Models\OrderReturn;
+use App\Models\Product;
 use App\Models\Shipment;
+use App\Notifications\ReturnCustomerNotification;
 use App\Services\Fulfillment\FulfillmentStatusService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 
 class OrderReturnController extends Controller
 {
@@ -119,7 +124,7 @@ class OrderReturnController extends Controller
             actor: $request->user(),
             method: $validated['refund_method'],
             status: $validated['refund_status'],
-            amount: $validated['amount'],
+            amount: $validated['amount'] ?? null,
             refundReference: $validated['refund_reference'] ?? null,
             providerReference: $validated['provider_reference'] ?? null,
             note: $validated['note'] ?? null,
@@ -138,5 +143,23 @@ class OrderReturnController extends Controller
         $this->fulfillmentStatusService->recordVendorReimbursement($order, $orderReturn, $request->user(), $validated['amount'], $validated['status'], $validated['reference'] ?? null, $validated['note'] ?? null);
 
         return back()->with('status', 'Vendor reimbursement recorded.');
+    }
+
+    public function createReplacement(CreateReplacementOrderRequest $request, Order $order, OrderReturn $orderReturn, CreateReplacementOrder $action): RedirectResponse
+    {
+        if ($orderReturn->order_id !== $order->id) {
+            abort(404);
+        }
+
+        $validated = $request->validated();
+        $product = Product::query()->where('status', 'active')->whereHas('vendor', fn ($query) => $query->where('status', 'approved'))->findOrFail($validated['replacement_product_id']);
+        $replacement = $action->handle($order, $orderReturn->load('items'), $product, $validated['replacement_quantity']);
+
+        if (filled($orderReturn->customer_email)) {
+            Notification::route('mail', $orderReturn->customer_email)
+                ->notify(new ReturnCustomerNotification($order, $orderReturn->fresh(), 'replacement_completed'));
+        }
+
+        return back()->with('status', "Replacement order {$replacement->order_number} created without additional customer payment.");
     }
 }

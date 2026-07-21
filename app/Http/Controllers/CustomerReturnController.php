@@ -81,6 +81,7 @@ class CustomerReturnController extends Controller
             preferredContact: $request->validated('preferred_contact'),
             user: $request->user(),
             evidence: $request->file('evidence', []),
+            returnHandling: $request->validated('return_handling'),
         );
 
         return redirect()->route('orders.show', ['order' => $order->public_id])
@@ -121,6 +122,7 @@ class CustomerReturnController extends Controller
             customerPhone: $request->validated('customer_phone'),
             preferredContact: $request->validated('preferred_contact'),
             evidence: $request->file('evidence', []),
+            returnHandling: $request->validated('return_handling'),
         );
         $accessToken->update(['used_at' => now()]);
 

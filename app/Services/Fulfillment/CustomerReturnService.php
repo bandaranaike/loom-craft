@@ -8,9 +8,11 @@ use App\Models\FulfillmentStatusHistory;
 use App\Models\Order;
 use App\Models\OrderReturn;
 use App\Models\User;
+use App\Notifications\ReturnCustomerNotification;
 use App\Support\Site;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 class CustomerReturnService
@@ -30,16 +32,18 @@ class CustomerReturnService
         string $preferredContact,
         ?User $user = null,
         array $evidence = [],
+        ?string $returnHandling = null,
     ): OrderReturn {
         $this->validateEligibility($order, $items);
 
-        return DB::transaction(function () use ($order, $items, $reason, $resolution, $customerNote, $customerEmail, $customerPhone, $preferredContact, $user, $evidence): OrderReturn {
+        return DB::transaction(function () use ($order, $items, $reason, $resolution, $customerNote, $customerEmail, $customerPhone, $preferredContact, $user, $evidence, $returnHandling): OrderReturn {
             $orderReturn = $order->returns()->create([
                 'site_key' => Site::key(),
                 'requested_by' => $user?->id,
                 'status' => OrderReturnStatus::Requested->value,
                 'reason' => $reason,
                 'resolution' => $resolution,
+                'return_handling' => $returnHandling ?? (Site::is('naturesnature') && in_array($reason, ['spoiled', 'unsafe'], true) ? 'evidence_only' : 'physical'),
                 'customer_note' => $customerNote,
                 'customer_email' => $customerEmail,
                 'customer_phone' => $customerPhone,
@@ -77,8 +81,20 @@ class CustomerReturnService
                 'note' => $customerNote,
             ]);
 
+            $this->notify($order, $orderReturn, 'submitted');
+
             return $orderReturn;
         });
+    }
+
+    private function notify(Order $order, OrderReturn $orderReturn, string $event): void
+    {
+        if (blank($orderReturn->customer_email)) {
+            return;
+        }
+
+        Notification::route('mail', $orderReturn->customer_email)
+            ->notify(new ReturnCustomerNotification($order, $orderReturn, $event));
     }
 
     public function cancel(OrderReturn $orderReturn, User $customer): void
@@ -107,6 +123,8 @@ class CustomerReturnService
                 'reason' => 'customer_request',
                 'note' => 'Customer cancelled the return request before approval.',
             ]);
+
+            $this->notify($orderReturn->order, $orderReturn->fresh(), 'cancelled');
         });
     }
 

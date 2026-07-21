@@ -14,6 +14,7 @@ class AdminOrderSummaryResult
      * @param  list<string>  $shipmentStatusOptions
      * @param  list<array{id: int, name: string, services: list<array{id: int, name: string}>}>  $shippingCarriers
      * @param  list<array<string, mixed>>  $returns
+     * @param  list<array{id: int, name: string}>  $replacementProducts
      */
     public function __construct(
         public int $id,
@@ -42,6 +43,7 @@ class AdminOrderSummaryResult
         public bool $canManageOffline,
         public bool $canDelete,
         public array $returns = [],
+        public array $replacementProducts = [],
     ) {}
 
     /**
@@ -74,6 +76,7 @@ class AdminOrderSummaryResult
             'can_manage_offline' => $this->canManageOffline,
             'can_delete' => $this->canDelete,
             'returns' => $this->returns,
+            'replacement_products' => $this->replacementProducts,
             'items' => array_map(
                 static fn (OrderItemSummary $item): array => $item->toArray(),
                 $this->items,

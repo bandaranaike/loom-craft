@@ -10,7 +10,7 @@ import {
     updateShipmentTracking as adminOrderUpdateShipmentTracking,
     updateStatus as adminOrderUpdateStatus,
 } from '@/actions/App/Http/Controllers/Admin/OrderController';
-import { storeRefund, storeVendorReimbursement, updateStatus as updateReturnStatus } from '@/actions/App/Http/Controllers/Admin/OrderReturnController';
+import { createReplacement, storeRefund, storeVendorReimbursement, updateStatus as updateReturnStatus } from '@/actions/App/Http/Controllers/Admin/OrderReturnController';
 import { download as downloadReturnLabel, default as returnLabel } from '@/actions/App/Http/Controllers/Admin/OrderReturnLabelController';
 import adminOrderShipmentLabel from '@/actions/App/Http/Controllers/Admin/OrderShipmentLabelController';
 import InputError from '@/components/input-error';
@@ -137,11 +137,15 @@ type AdminOrderSummary = {
         vendor_reimbursement_currency: string | null;
         vendor_reimbursement_status: string | null;
         vendor_reimbursement_reference: string | null;
+        replacement_product_id: number | null;
+        replacement_order_id: number | null;
+        replacement_shipment_id: number | null;
         requested_at: string | null;
         items: { id: number; name: string; quantity: number; resolution: string | null }[];
         evidence: { original_name: string; mime_type: string; size: number }[];
         refunds: { id: number; method: string; status: string; amount: string; currency: string; refund_reference: string | null; completed_at: string | null }[];
     }[];
+    replacement_products: { id: number; name: string }[];
 };
 
 type AdminOrderShowProps = {
@@ -239,6 +243,7 @@ export default function AdminOrderShow() {
     const returnStatusForm = useForm({ return_status: 'approved', reason: '', note: '', resolution: 'refund' });
     const refundForm = useForm({ refund_method: order.payment_method === 'stripe' ? 'stripe' : order.payment_method === 'paypal' || order.payment_method === 'paypal_card' ? 'paypal' : 'bank_transfer', refund_status: 'completed', amount: order.total, refund_reference: '', provider_reference: '', note: '' });
     const reimbursementForm = useForm({ amount: '', status: 'paid', reference: '', note: '' });
+    const replacementForm = useForm({ replacement_product_id: '', replacement_quantity: '' });
     const deliveryEvidenceForm = useForm<{
         recipient_name: string;
         proof_reference: string;
@@ -947,6 +952,15 @@ export default function AdminOrderShow() {
                                     <button type="submit" disabled={reimbursementForm.processing} className="rounded-full border border-(--welcome-strong) px-4 py-2 text-xs font-semibold tracking-[0.2em] text-(--welcome-strong) uppercase disabled:opacity-60">Save reimbursement</button>
                                 </form>
                                 {orderReturn.vendor_reimbursement_status && <p className="mt-3 text-xs text-(--welcome-body-text)">Vendor reimbursement: {orderReturn.vendor_reimbursement_status} · {orderReturn.vendor_reimbursement_amount} {orderReturn.vendor_reimbursement_currency ?? order.currency} · {orderReturn.vendor_reimbursement_reference ?? 'No reference'}</p>}
+                                {orderReturn.resolution === 'replacement' && !orderReturn.replacement_order_id && <form onSubmit={(event) => { event.preventDefault(); replacementForm.post(createReplacement({ order: order.id, orderReturn: orderReturn.id }).url, { preserveScroll: true }); }} className="mt-5 space-y-3 border-t border-(--welcome-border-soft) pt-5">
+                                    <p className="text-xs tracking-[0.2em] text-(--welcome-muted-text) uppercase">Create replacement</p>
+                                    <div className="grid gap-3 md:grid-cols-2">
+                                        <select value={replacementForm.data.replacement_product_id} onChange={(event) => replacementForm.setData('replacement_product_id', event.target.value)} className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm"><option value="">Select replacement product</option>{order.replacement_products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select>
+                                        <input type="number" min="1" value={replacementForm.data.replacement_quantity} onChange={(event) => replacementForm.setData('replacement_quantity', event.target.value)} placeholder="Returned quantity" className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-1) px-3 py-2 text-sm" />
+                                    </div>
+                                    <InputError message={replacementForm.errors.replacement_product_id ?? replacementForm.errors.replacement_quantity} />
+                                    <button type="submit" disabled={replacementForm.processing} className="rounded-full border border-(--welcome-strong) px-4 py-2 text-xs font-semibold tracking-[0.2em] text-(--welcome-strong) uppercase disabled:opacity-60">Create free replacement order</button>
+                                </form>}
                             </div>
                         ))}
 

@@ -401,6 +401,8 @@ Route::middleware(['auth'])->group(function () {
             ->name('admin.orders.returns.refund.store');
         Route::post('orders/{order}/returns/{orderReturn}/vendor-reimbursement', [AdminOrderReturnController::class, 'storeVendorReimbursement'])
             ->name('admin.orders.returns.vendor-reimbursement.store');
+        Route::post('orders/{order}/returns/{orderReturn}/replacement', [AdminOrderReturnController::class, 'createReplacement'])
+            ->name('admin.orders.returns.replacement.store');
         Route::post('orders/{order}/complaints', [AdminComplaintController::class, 'store'])
             ->name('admin.orders.complaints.store');
         Route::patch('complaints/{complaint}/status', [AdminComplaintController::class, 'updateStatus'])

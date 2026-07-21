@@ -146,4 +146,6 @@ Implemented and verified so far:
 - Separate LoomCraft/NaturesNature policy presentation, checkout policy agreement, admin return status management, refund ledger, vendor reimbursement ledger, and return-label printable/PDF routes.
 - Database migrations are applied successfully; focused fulfillment tests, TypeScript, Pint, and the production build pass.
 
-Remaining work before marking complete: automated customer notifications and PDF email attachment delivery, full refund allocation from discounted line prices plus proportional shipping, replacement order/shipment creation UI, food-specific validation and evidence-only resolution rules, and expanded feature coverage for all acceptance criteria.
+The six previously remaining areas are now implemented: return/refund notifications with approval-label PDF attachments, discounted line-item plus quantity-based shipping refund calculation, admin-selected free replacement order/shipment creation, food evidence-only enforcement for spoiled/unsafe cases, customer/admin milestone communication, and expanded return/refund/replacement feature coverage.
+
+Task-specific verification passes with 22 tests and 212 assertions. TypeScript, Pint, production build, and diff checks pass. The complete repository test command still has an unrelated pre-existing duplicate helper declaration in `OrderOperationsTest.php` and `SeoAndAnalyticsTest.php`, plus known checkout-environment failures that are outside this task.

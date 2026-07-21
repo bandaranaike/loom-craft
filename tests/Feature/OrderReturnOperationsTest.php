@@ -7,6 +7,7 @@ use App\Models\ShippingService;
 use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
@@ -204,6 +205,56 @@ it('prevents skipped return workflow transitions', function () {
         'id' => $orderReturn->id,
         'status' => 'requested',
     ]);
+});
+
+it('calculates a partial refund from paid item totals and quantity-based shipping', function () {
+    Notification::fake();
+    $admin = User::factory()->create(['role' => 'admin']);
+    $order = createReturnableOrder();
+    $order->update(['total' => '380.00']);
+    $orderReturn = $order->returns()->create([
+        'status' => 'inspected',
+        'reason' => 'defective',
+        'customer_email' => 'guest@example.com',
+        'resolution' => 'refund',
+        'requested_at' => now(),
+    ]);
+    $orderReturn->items()->create(['order_item_id' => $order->items->first()->id, 'quantity' => 1]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.orders.returns.refund.store', ['order' => $order->id, 'orderReturn' => $orderReturn->id]), [
+            'refund_method' => 'bank_transfer',
+            'refund_status' => 'completed',
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('order_refunds', ['order_return_id' => $orderReturn->id, 'amount' => '190.00', 'status' => 'completed']);
+});
+
+it('creates a free replacement order and links it to the return', function () {
+    Notification::fake();
+    $admin = User::factory()->create(['role' => 'admin']);
+    $order = createReturnableOrder();
+    $replacementProduct = Product::factory()->for($order->items->first()->vendor)->create(['status' => 'active', 'selling_price' => '200.00']);
+    $orderReturn = $order->returns()->create([
+        'status' => 'inspected',
+        'reason' => 'defective',
+        'customer_email' => 'guest@example.com',
+        'resolution' => 'replacement',
+        'requested_at' => now(),
+    ]);
+    $orderReturn->items()->create(['order_item_id' => $order->items->first()->id, 'quantity' => 1]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.orders.returns.replacement.store', ['order' => $order->id, 'orderReturn' => $orderReturn->id]), [
+            'replacement_product_id' => $replacementProduct->id,
+            'replacement_quantity' => 1,
+        ])
+        ->assertRedirect();
+
+    $orderReturn->refresh();
+    expect($orderReturn->replacement_order_id)->not->toBeNull();
+    $this->assertDatabaseHas('payments', ['order_id' => $orderReturn->replacement_order_id, 'method' => 'replacement', 'amount' => '0.00']);
 });
 
 function createReturnableOrder(): Order

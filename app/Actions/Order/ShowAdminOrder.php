@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderAddress;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\ShippingCarrier;
 use App\Models\ShippingService;
 use App\Services\Fulfillment\FulfillmentStatusService;
@@ -144,6 +145,9 @@ class ShowAdminOrder
                 'vendor_reimbursement_currency' => $return->vendor_reimbursement_currency,
                 'vendor_reimbursement_status' => $return->vendor_reimbursement_status,
                 'vendor_reimbursement_reference' => $return->vendor_reimbursement_reference,
+                'replacement_product_id' => $return->replacement_product_id,
+                'replacement_order_id' => $return->replacement_order_id,
+                'replacement_shipment_id' => $return->replacement_shipment_id,
                 'requested_at' => $return->requested_at?->toIso8601String(),
                 'items' => $return->items->map(static fn ($item): array => [
                     'id' => $item->order_item_id,
@@ -166,6 +170,7 @@ class ShowAdminOrder
                     'completed_at' => $refund->completed_at?->toIso8601String(),
                 ])->values()->all(),
             ])->values()->all(),
+            Product::query()->where('status', 'active')->whereHas('vendor', fn ($query) => $query->where('status', 'approved'))->orderBy('name')->get(['id', 'name'])->map(fn (Product $product): array => ['id' => $product->id, 'name' => $product->name])->all(),
         );
     }
 
