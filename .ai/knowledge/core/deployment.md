@@ -9,6 +9,20 @@ Deploy mode: GitHub Actions auto-deploy from `main`
 
 > Multi-site note: this repository now supports both `loomcraft.work` and `naturesnature.store` from the same codebase. Each production site must use its own deployment root, `.env`, database, storage, cache/session settings, queue worker, scheduler, mail credentials, and payment credentials.
 
+## Local Docker Development
+
+The repository includes a Docker Compose setup with the Laravel app, MariaDB, and a queue worker. The app image also includes Node.js and Chromium for shipment-label PDF generation.
+
+Start the stack from the repository root:
+
+```bash
+docker compose up --build -d
+```
+
+The site is available at `http://localhost:8000`. On first startup, the app generates a persistent local `APP_KEY` in the storage volume and runs database migrations. Copy `.env.example` to `.env` to provide local integration credentials or override defaults, and set `APP_URL=http://localhost:8000` because the example file contains the production URL. Compose configures the app to use the MariaDB service regardless of the host's `DB_CONNECTION`.
+
+The app and database ports can be changed with `APP_FORWARD_PORT` and `DB_FORWARD_PORT` if their defaults are already in use; update `APP_URL` to match a changed app port. `docker compose down` stops the services while retaining database and uploaded-file volumes.
+
 ---
 
 ## 1) Fixed Deployment Decisions

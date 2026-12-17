@@ -1,0 +1,124 @@
+services:
+  app:
+    image: loom-craft:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      APP_KEY: ${APP_KEY:-}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-loom_craft}
+      DB_USERNAME: ${DB_USERNAME:-loomcraft}
+      DB_PASSWORD: ${DB_PASSWORD:-loomcraft}
+      RUN_MIGRATIONS: "true"
+      BROWSERSHOT_CHROME_PATH: /usr/bin/chromium
+      BROWSERSHOT_NODE_BINARY: /usr/local/bin/node
+      BROWSERSHOT_NODE_MODULE_PATH: /var/www/html/node_modules
+    ports:
+      - "${APP_FORWARD_PORT:-8000}:8000"
+    volumes:
+      - .:/var/www/html
+      - app_vendor:/var/www/html/vendor
+      - app_node_modules:/var/www/html/node_modules
+      - app_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 8000) ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  queue:
+    image: loom-craft:local
+    restart: unless-stopped
+    env_file:
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: ${APP_KEY:-}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-loom_craft}
+      DB_USERNAME: ${DB_USERNAME:-loomcraft}
+      DB_PASSWORD: ${DB_PASSWORD:-loomcraft}
+      RUN_MIGRATIONS: "false"
+      INSTALL_DEPENDENCIES: "false"
+      BROWSERSHOT_CHROME_PATH: /usr/bin/chromium
+      BROWSERSHOT_NODE_BINARY: /usr/local/bin/node
+      BROWSERSHOT_NODE_MODULE_PATH: /var/www/html/node_modules
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=60"]
+    volumes:
+      - .:/var/www/html
+      - app_vendor:/var/www/html/vendor
+      - app_node_modules:/var/www/html/node_modules
+      - app_storage:/var/www/html/storage
+    depends_on:
+      app:
+        condition: service_healthy
+
+  vite:
+    image: loom-craft:local
+    restart: unless-stopped
+    env_file:
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      RUN_MIGRATIONS: "false"
+      INSTALL_DEPENDENCIES: "false"
+    ports:
+      - "${VITE_FORWARD_PORT:-5173}:5173"
+    volumes:
+      - .:/var/www/html
+      - app_vendor:/var/www/html/vendor
+      - app_node_modules:/var/www/html/node_modules
+    command: ["pnpm", "run", "dev", "--host", "0.0.0.0"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE:-loom_craft}
+      MARIADB_USER: ${DB_USERNAME:-loomcraft}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-loomcraft}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    ports:
+      - "127.0.0.1:${DB_FORWARD_PORT:-3306}:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  app_storage:
+  app_vendor:
+  app_node_modules:
+  db_data:

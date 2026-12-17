@@ -29,3 +29,4 @@ yarn-error.log
 /.codex
 /.vite
 /.ai/knowledge/assets/source-products
+/.pnpm-store
