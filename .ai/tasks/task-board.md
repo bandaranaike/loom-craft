@@ -1,9 +1,10 @@
 # Task Board
 
-Last updated: 2026-07-09
+Last updated: 2026-12-19
 
 ## Planned
 
+- [commerce/product-currencies-and-regional-defaults](/var/www/loom-craft/.ai/tasks/planned/commerce/product-currencies-and-regional-defaults.md)
 - [commerce/category-quantity-order-discounts](/var/www/loom-craft/.ai/tasks/planned/commerce/category-quantity-order-discounts.md)
 - [fulfillment/order-stickers-and-label-printing-requirements](/var/www/loom-craft/.ai/tasks/planned/fulfillment/order-stickers-and-label-printing-requirements.md)
 - [fulfillment/shipping-label-pdf-generation-and-print-pipeline](/var/www/loom-craft/.ai/tasks/planned/fulfillment/shipping-label-pdf-generation-and-print-pipeline.md)
@@ -19,6 +20,10 @@ Last updated: 2026-07-09
 - [ui/naturesnature-multi-site-theme-and-deployment](/var/www/loom-craft/.ai/tasks/in-progress/ui/naturesnature-multi-site-theme-and-deployment.md)
 
 ## Completed
+
+### Authentication
+
+- [admin-user-seeder](/var/www/loom-craft/.ai/tasks/completed/auth/admin-user-seeder.md)
 
 ### Commerce
 

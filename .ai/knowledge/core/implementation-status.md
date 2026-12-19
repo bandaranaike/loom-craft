@@ -94,6 +94,7 @@ Aligned with `.ai/knowledge/core/architecture.md`, `.ai/knowledge/core/implement
 - Vendor public storefront profile edit flow is implemented and exposes the broader public-facing vendor dataset, including visibility flags and locations.
 
 ### Admin Features
+- Initial admin account seeding is available through `AdminUserSeeder`, configured with `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`; it creates an account only when no user has the `admin` role.
 - Pending vendor queue with search, pagination, per-page persistence, approve, and reject.
 - YouTube OAuth connect/callback screens and callback handling for refresh token retrieval.
 - Pending community feedback moderation list with approve action (vendor + buyer submissions).

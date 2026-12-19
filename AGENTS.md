@@ -216,3 +216,14 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
   - `PAYPAL_CLIENT_SECRET`
   - `PAYPAL_BASE_URL` (optional, defaults to sandbox API URL)
   - `COMMERCE_COMMISSION_RATE` (current default `100.00`)
+## Project Knowledge Source
+
+The `.ai/` directory is the authoritative project knowledge and task operations center.
+
+- Before every task, read `.ai/README.md`.
+- Read the relevant source-of-truth documents under `.ai/knowledge/core/`.
+- Check `.ai/tasks/task-board.md` before starting implementation work.
+- Convert freeform requests into task files when required, following `.ai/tasks/_templates/task-template.md`.
+- Keep task status and relevant knowledge documents updated as work progresses.
+- Do not rely on this file alone for project-specific behavior; `.ai/knowledge/core/` and the task board take precedence.
+

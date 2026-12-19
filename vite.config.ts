@@ -21,6 +21,11 @@ export default defineConfig({
             formVariants: true,
         }),
     ],
+    server: {
+        hmr: {
+            host: 'localhost',
+        },
+    },
     resolve: {
         dedupe: ['react', 'react-dom'],
     },
