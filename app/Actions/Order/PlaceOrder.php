@@ -27,6 +27,7 @@ class PlaceOrder
         CheckoutStoreData $data,
         ?string $paymentProviderReference = null,
         ?PayPalPaymentQuote $payPalPaymentQuote = null,
+        ?string $expectedCanonicalAmount = null,
     ): OrderPlacementResult {
         Gate::authorize('create', Order::class);
         $commissionRate = (string) config('commerce.commission_rate');
@@ -49,7 +50,7 @@ class PlaceOrder
             ]);
         }
 
-        $result = DB::transaction(function () use ($cart, $data, $paymentProviderReference, $commissionRate): OrderPlacementResult {
+        $result = DB::transaction(function () use ($cart, $data, $paymentProviderReference, $payPalPaymentQuote, $commissionRate, $expectedCanonicalAmount): OrderPlacementResult {
             if ($data->user !== null && blank($data->user->phone) && filled($data->shippingAddress->phone)) {
                 $data->user->update([
                     'phone' => $data->shippingAddress->phone,
@@ -103,6 +104,13 @@ class PlaceOrder
             $orderStatus = $isInstantPaid ? 'paid' : 'pending';
             $orderSubtotal = Money::fromString((string) $subtotal)->amount;
             $orderCurrency = $data->currency->code;
+
+            if ($expectedCanonicalAmount !== null && $orderSubtotal !== Money::fromString($expectedCanonicalAmount)->amount) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Your cart changed during payment. Please review the latest prices and try again.',
+                ]);
+            }
+
             $paymentAmount = $orderSubtotal;
             $paymentCurrency = $orderCurrency;
             $originalAmount = $orderSubtotal;

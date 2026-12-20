@@ -4,6 +4,7 @@
 - Inertia.js only
 - No automated refunds
 - Vendor approval is mandatory
+- Product and variation prices are canonical in AUD. Orders, invoices, and order items preserve their placed AUD amounts; payment records preserve the actual settlement currency and amount, plus the PayPal conversion snapshot when applicable. Later currency preferences, rate refreshes, or catalog edits must not recalculate historical transactions.
 - Product media handling is mandatory:
   - Images must be uploaded to application storage (local paths stored).
   - Videos must be uploaded to YouTube using the Google API Client for PHP (YouTube URL stored).

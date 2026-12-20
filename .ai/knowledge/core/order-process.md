@@ -17,7 +17,7 @@ This document defines the end-to-end ordering workflow for LoomCraft, aligned wi
 
 - Multi‑vendor marketplace with a fixed **7%** platform commission on every item.
 - Guest checkout is allowed.
-- Storefront and checkout pricing are canonical in **LKR**.
+- Product and variation pricing is canonical in **AUD**. Storefront display currency can be AUD, NZD, LKR, EUR, or USD using persisted exchange-rate snapshots; payment and order records must retain the actual currency and conversion snapshot.
 - Payment methods: **PayPal wallet**, **PayPal card**, **Stripe**, **Manual bank transfer (admin‑verified)**, **Cash on delivery**.
 - Refunds are **manual only** via disputes (no automated refunds).
 - Shipping responsibility per order: **vendor** or **platform**.
@@ -69,7 +69,7 @@ Product variations add size-specific pricing and dimensions through `product_var
 
 ### 3.4 Cart Validation Rules
 
-- Ensure cart currency remains canonical in LKR.
+- Keep every cart line based on its canonical AUD product price. A cart has one display currency, and a currency change recalculates every displayed line from AUD.
 - Re‑validate pricing and availability during checkout.
 - When requested cart quantity exceeds `products.pieces_count`, calculate preparation time from the shortage quantity only.
 - Production estimates include configurable setup days, product weaving time from `products.production_time_days`, and a configurable buffer rate.
@@ -105,7 +105,7 @@ Product variations add size-specific pricing and dimensions through `product_var
   - `subtotal` = sum of `line_total`
   - `commission_total` = sum of `commission_amount`
   - `total` = `subtotal` (plus shipping if applicable; handled externally)
-- If PayPal is selected, the customer also sees a stored `LKR -> USD` conversion summary before payment starts.
+- If PayPal is selected, the customer sees a stored `AUD -> USD` conversion summary before payment starts.
 
 ### 4.4 Shipping Responsibility
 
@@ -122,9 +122,11 @@ Product variations add size-specific pricing and dimensions through `product_var
 - COD is marked as collection pending until the courier remits cash to LoomCraft/admin. Admin settlement requires the remitted amount to match the payment amount before COD moves to `paid`.
 - Vendor payout for COD orders depends on COD settlement; COD payouts must not be marked paid until the payment has `cod_settled_at`.
 - For both PayPal methods:
-  - the customer confirms the LKR to USD conversion first
+  - the customer confirms the AUD to USD conversion first
   - the converted USD amount is created from the latest stored exchange-rate snapshot
-  - the final payment record stores both original LKR and settled USD values
+  - the final payment record stores both original AUD and settled USD values
+  - capture response currency and amount must match the pending quote before the order is finalized; persist that same quote snapshot with the payment
+- Stripe creates an AUD charge from the server-side checkout amount. On return, verify the paid session's currency and amount against the pending AUD checkout snapshot, then verify the current cart still produces that same canonical amount before placing the order.
 - Checkout displays the final backend-confirmed cart preparation estimate before order placement.
 
 ---
@@ -138,10 +140,11 @@ Product variations add size-specific pricing and dimensions through `product_var
   - `order_number` as the human-visible order reference and operational document number
   - `user_id` or `guest_name` / `guest_email`
   - `status` (initial: `pending` or `paid` depending on method)
-  - `currency` = `LKR`
+  - `currency` = `AUD` for canonical order amounts
   - `subtotal`, `commission_total`, `total`
   - `shipping_responsibility`
   - `placed_at`
+- Order and invoice amounts are immutable AUD snapshots. Historical views format those saved amounts using the saved order currency, never the visitor's current storefront preference or current catalog prices.
 - The current implementation keeps `public_id` for customer URLs and assigns a separate visible `order_number` in the format `ORD-YYYYMM-######`. Customer-facing order screens should display `order_number`; `public_id` should remain an opaque URL token.
 
 ### 5.1.1 Customer Notifications

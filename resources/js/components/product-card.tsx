@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Leaf } from 'lucide-react';
 import ProductColorSwatches from '@/components/product-color-swatches';
-import { formatMoney } from '@/lib/currency';
+import { formatConvertedMoney } from '@/lib/currency';
 import { show as productShow } from '@/routes/products';
 import { show as vendorShow } from '@/routes/vendors';
 import type { SharedData } from '@/types';
@@ -38,7 +38,7 @@ type ProductCardProps = {
 export default function ProductCard({
     product,
 }: ProductCardProps) {
-    const { site } = usePage<SharedData>().props;
+    const { currency, site } = usePage<SharedData>().props;
     const isNaturesNature = site.key === 'naturesnature';
 
     return (
@@ -114,11 +114,11 @@ export default function ProductCard({
                     </span>
                     <div className="text-right">
                         <p className="font-semibold text-(--welcome-strong)">
-                            {formatMoney(product.selling_price, 'LKR')}
+                            {formatConvertedMoney(product.selling_price, currency.base, currency.selected, currency.rates)}
                         </p>
                         {product.has_discount && (
                             <p className="text-xs text-(--welcome-muted-text) line-through decoration-(--welcome-muted-text) decoration-1">
-                                {formatMoney(product.original_price, 'LKR')}
+                                {formatConvertedMoney(product.original_price, currency.base, currency.selected, currency.rates)}
                             </p>
                         )}
                     </div>

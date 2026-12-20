@@ -1,12 +1,13 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import DismissibleStockDelayAlert from '@/components/dismissible-stock-delay-alert';
 import SeoHead from '@/components/seo-head';
 import PublicSiteLayout from '@/layouts/public-site-layout';
-import { formatMoney } from '@/lib/currency';
+import { formatConvertedMoney } from '@/lib/currency';
 import { destroy as cartItemDestroy, update as cartItemUpdate } from '@/routes/cart/items';
 import { show as checkoutShow } from '@/routes/checkout';
 import { index as productsIndex } from '@/routes/products';
 import { show as vendorShow } from '@/routes/vendors';
+import type { SharedData } from '@/types';
 
 type CartItem = {
     id: number;
@@ -64,6 +65,7 @@ type CartPageProps = {
 };
 
 export default function CartPage({ cart, canRegister = true }: CartPageProps) {
+    const { currency } = usePage<SharedData>().props;
     return (
         <>
             <SeoHead
@@ -168,11 +170,11 @@ export default function CartPage({ cart, canRegister = true }: CartPageProps) {
                                                     <div className="text-sm text-(--welcome-body-text)">
                                                         <p>
                                                             Unit price{' '}
-                                                            {formatMoney(item.unit_price, cart.currency)}
+                                                            {formatConvertedMoney(item.unit_price, currency.base, currency.selected, currency.rates)}
                                                         </p>
                                                         {item.has_discount && (
                                                             <p className="text-xs text-(--welcome-muted-text) line-through decoration-1 decoration-(--welcome-muted-text)">
-                                                                {formatMoney(item.original_unit_price, cart.currency)} • {item.effective_discount_percentage}% off
+                                                                {formatConvertedMoney(item.original_unit_price, currency.base, currency.selected, currency.rates)} • {item.effective_discount_percentage}% off
                                                             </p>
                                                         )}
                                                     </div>
@@ -205,11 +207,11 @@ export default function CartPage({ cart, canRegister = true }: CartPageProps) {
                                                         Line total
                                                     </span>
                                                     <span className="text-lg font-semibold">
-                                                        {formatMoney(item.line_total, cart.currency)}
+                                                        {formatConvertedMoney(item.line_total, currency.base, currency.selected, currency.rates)}
                                                     </span>
                                                     {item.has_discount && (
                                                         <span className="text-xs text-(--welcome-muted-text) line-through decoration-1 decoration-(--welcome-muted-text)">
-                                                            {formatMoney(item.original_line_total, cart.currency)}
+                                                            {formatConvertedMoney(item.original_line_total, currency.base, currency.selected, currency.rates)}
                                                         </span>
                                                     )}
                                                     <Form {...cartItemDestroy.form(item.id)}>
@@ -265,17 +267,20 @@ export default function CartPage({ cart, canRegister = true }: CartPageProps) {
                                         Subtotal
                                     </span>
                                     <span className="text-(--welcome-strong)">
-                                        {formatMoney(cart.subtotal, cart.currency)}
+                                        {formatConvertedMoney(cart.subtotal, currency.base, currency.selected, currency.rates)}
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between text-sm">
                                     <span className="uppercase tracking-[0.3em] text-(--welcome-muted-text)">
-                                        Currency
+                                        Display currency
                                     </span>
                                     <span className="text-(--welcome-strong)">
-                                        {cart.currency}
+                                        {currency.selected}
                                     </span>
                                 </div>
+                                <p className="text-xs text-(--welcome-body-text)">
+                                    Prices are converted from AUD for display. All cart amounts are recalculated from canonical AUD prices.
+                                </p>
                                 {cart.preparation_estimate.message && (
                                     <div className="rounded-2xl border border-(--welcome-border-soft) bg-(--welcome-surface-3) p-4 text-sm text-(--welcome-body-text)">
                                         <p className="text-xs uppercase tracking-[0.3em] text-(--welcome-muted-text)">

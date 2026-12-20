@@ -38,6 +38,7 @@ use App\Http\Controllers\Vendor\ProductController;
 use App\Http\Controllers\Vendor\VendorProfileController;
 use App\Http\Controllers\Vendor\VendorRegistrationController;
 use App\Http\Controllers\VendorPublicController;
+use App\Http\Controllers\UpdateCurrencyPreferenceController;
 use App\Models\Product;
 use App\Models\Vendor;
 use App\Support\Site;
@@ -46,6 +47,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 Route::get('/', HomeController::class)->name('home');
+Route::post('currency', UpdateCurrencyPreferenceController::class)->name('currency.update');
 Route::get('loom-weave-demo', LoomWeaveDemoController::class)->name('loom-weave-demo');
 Route::get('contact-us', [ContactController::class, 'show'])->name('contact.show');
 Route::post('contact-us', [ContactController::class, 'store'])

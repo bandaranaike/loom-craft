@@ -20,7 +20,7 @@ class ExchangeRateFactory extends Factory
     public function definition(): array
     {
         return [
-            'from_currency' => 'LKR',
+            'from_currency' => 'AUD',
             'to_currency' => 'USD',
             'rate' => '0.00333333',
             'source' => 'open_er_api',

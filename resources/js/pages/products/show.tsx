@@ -8,7 +8,7 @@ import SeoHead from '@/components/seo-head';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import VendorInquiryForm from '@/components/vendor-inquiry-form';
 import PublicSiteLayout from '@/layouts/public-site-layout';
-import { DEFAULT_CURRENCY, formatMoney } from '@/lib/currency';
+import { formatConvertedMoney } from '@/lib/currency';
 import { resolveProductStockAvailability } from '@/lib/product-stock-availability';
 import { show as cartShow } from '@/routes/cart';
 import { store as cartItemStore } from '@/routes/cart/items';
@@ -149,7 +149,7 @@ export default function ProductShow({
     review_form,
     reviewStatus = null,
 }: ProductShowProps) {
-    const { errors, site } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const { currency, errors, site } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [activeImageIndex, setActiveImageIndex] = useState(0);
     const [isInquiryOpen, setIsInquiryOpen] = useState(false);
     const [isThumbnailDocked, setIsThumbnailDocked] = useState(false);
@@ -382,7 +382,7 @@ export default function ProductShow({
                     offers: {
                         '@type': 'Offer',
                         price: product.selling_price,
-                        priceCurrency: 'LKR',
+                        priceCurrency: 'AUD',
                         availability: 'https://schema.org/InStock',
                         url: `/product/${product.slug}`,
                     },
@@ -494,11 +494,11 @@ export default function ProductShow({
                                 )}
                             </div>
                             <p className="mt-3 font-['Playfair_Display',serif] text-3xl">
-                                {formatMoney(selectedVariation?.selling_price ?? product.selling_price, DEFAULT_CURRENCY)}
+                                {formatConvertedMoney(selectedVariation?.selling_price ?? product.selling_price, currency.base, currency.selected, currency.rates)}
                             </p>
                             {product.has_discount && (
                                 <p className="mt-2 text-sm text-(--welcome-muted-text) line-through decoration-(--welcome-muted-text) decoration-1">
-                                    {formatMoney(selectedVariation?.original_price ?? product.original_price, DEFAULT_CURRENCY)}
+                                    {formatConvertedMoney(selectedVariation?.original_price ?? product.original_price, currency.base, currency.selected, currency.rates)}
                                 </p>
                             )}
                             <p className="mt-2 text-sm text-(--welcome-body-text)">
@@ -823,7 +823,7 @@ function NaturesNatureProductShow({
 }: ProductShowProps & {
     selectedImage: ProductImage | null;
 }) {
-    const { errors, site } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const { currency, errors, site } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [activeImageIndex, setActiveImageIndex] = useState(0);
     const [isInquiryOpen, setIsInquiryOpen] = useState(false);
     const galleryFrameRef = useRef<HTMLDivElement | null>(null);
@@ -937,7 +937,7 @@ function NaturesNatureProductShow({
                     offers: {
                         '@type': 'Offer',
                         price: product.selling_price,
-                        priceCurrency: 'LKR',
+                        priceCurrency: 'AUD',
                         availability: 'https://schema.org/InStock',
                         url: `/product/${product.slug}`,
                     },
@@ -1031,7 +1031,7 @@ function NaturesNatureProductShow({
                                     <div>
                                         <p className="text-[11px] tracking-[0.24em] text-(--welcome-muted-text) uppercase">Price</p>
                                         <p className="mt-2 text-sm font-semibold text-(--welcome-strong)">
-                                            {formatMoney(selectedVariation?.selling_price ?? product.selling_price, DEFAULT_CURRENCY)}
+                                            {formatConvertedMoney(selectedVariation?.selling_price ?? product.selling_price, currency.base, currency.selected, currency.rates)}
                                         </p>
                                     </div>
                                     <div>

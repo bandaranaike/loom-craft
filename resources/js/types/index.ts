@@ -27,5 +27,11 @@ export type SharedData = {
     site: SiteConfig;
     auth: Auth;
     sidebarOpen: boolean;
+    currency: {
+        base: string;
+        selected: string;
+        available: Array<{ code: string; name: string; symbol: string; decimal_places: number }>;
+        rates: Record<string, string>;
+    };
     [key: string]: unknown;
 };

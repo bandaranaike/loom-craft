@@ -29,7 +29,7 @@ class StoreCheckoutRequest extends FormRequest
         return [
             'guest_name' => [Rule::requiredIf($requiresGuest), 'string', 'max:150'],
             'guest_email' => [Rule::requiredIf($requiresGuest), 'email', 'max:255'],
-            'currency' => ['required', Rule::in(['LKR'])],
+            'currency' => ['required', Rule::in(['AUD'])],
             'shipping_responsibility' => ['required', Rule::in(['platform'])],
             'payment_method' => ['required', Rule::in(PaymentMethods::enabled())],
             'paypal_conversion_confirmed' => [
@@ -67,12 +67,12 @@ class StoreCheckoutRequest extends FormRequest
             'guest_name.required' => 'Please enter your full name.',
             'guest_email.required' => 'Please enter a valid email address.',
             'currency.required' => 'Select a currency for this order.',
-            'currency.in' => 'Orders are processed in LKR.',
+            'currency.in' => 'Orders are processed in AUD.',
             'shipping_responsibility.required' => 'Shipping responsibility is required.',
             'shipping_responsibility.in' => 'Shipping is handled by the platform for these orders.',
             'payment_method.required' => 'Select a payment method.',
             'payment_method.in' => 'Select a valid payment method.',
-            'paypal_conversion_confirmed.accepted' => 'Confirm the LKR to USD conversion before continuing to PayPal.',
+            'paypal_conversion_confirmed.accepted' => 'Confirm the AUD to USD conversion before continuing to PayPal.',
             'return_policy_agreement.accepted' => 'Please agree to the return policy before placing your order.',
             'shipping_full_name.required' => 'Enter the shipping recipient name.',
             'shipping_line1.required' => 'Enter the shipping street address.',

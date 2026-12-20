@@ -167,11 +167,11 @@ export default function VendorProductsIndex() {
                                     </div>
                                     <div className="text-sm text-muted-foreground">
                                         Vendor price:{' '}
-                                        {formatMoney(product.vendor_price, 'LKR')}
+                                        {formatMoney(product.vendor_price, 'AUD')}
                                     </div>
                                     <div className="text-sm text-foreground">
                                         Selling price:{' '}
-                                        {formatMoney(product.selling_price, 'LKR')}
+                                        {formatMoney(product.selling_price, 'AUD')}
                                     </div>
                                 </div>
                                 <div className="mt-auto">

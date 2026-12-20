@@ -28,20 +28,15 @@ class SyncExchangeRatesCommand extends Command
     public function handle(ExchangeRateSyncService $exchangeRateSyncService): int
     {
         try {
-            $rate = $exchangeRateSyncService->syncPayPalRate();
+            $rates = $exchangeRateSyncService->syncDisplayRates();
+            $exchangeRateSyncService->syncPayPalRate();
         } catch (Throwable $throwable) {
             $this->error($throwable->getMessage());
 
             return self::FAILURE;
         }
 
-        $this->info(sprintf(
-            'Stored %s -> %s rate %s from %s.',
-            $rate->from_currency,
-            $rate->to_currency,
-            $rate->rate,
-            $rate->source,
-        ));
+        $this->info(sprintf('Stored %d AUD display rates and the current PayPal rate.', count($rates)));
 
         return self::SUCCESS;
     }

@@ -1,11 +1,13 @@
 # LoomCraft — Implementation Status (Code-Verified)
 
-Last reviewed: 2026-07-20
+Last reviewed: 2026-12-20
 Scope: Verified against `routes/web.php`, `routes/settings.php`, `app/Http/Controllers`, `app/Actions`, `app/Services`, `resources/js/pages`, and `tests`.
 
 Aligned with `.ai/knowledge/core/architecture.md`, `.ai/knowledge/core/implementation-guide.md`, `.ai/knowledge/core/best-practices.md`, `.ai/knowledge/core/guardrails.md`, `.ai/knowledge/core/db-schema.md`, and `.ai/knowledge/core/order-process.md`.
 
 ## Current Delivery Snapshot
+
+- Currency work is in progress in `.ai/tasks/in-progress/commerce/product-currencies-and-regional-defaults.md`: currency metadata and seeding, AUD-based hourly rate snapshots, secure preference persistence, the AUD base-currency switch, a public selector, and converted product/cart/checkout displays are implemented. Checkout money formatting falls back to the source currency, or AUD when neither currency is available, if shared props are missing or blank. The public layout defaults missing selector state to AUD and tolerates unavailable currency metadata. The user has manually updated existing product and variation prices to AUD. Historical order and invoice views use saved AUD amounts; payment views use saved settlement amounts/currencies. Stripe callbacks validate against the pending AUD amount and current cart, and PayPal capture amounts/currencies are checked against the pending quote. Focused commerce verification and investigation of existing broader suite failures remain outstanding.
 
 - Public, auth/settings, vendor, and admin route groups are implemented through `routes/web.php` and `routes/settings.php`.
 - Feature and unit test coverage is present across storefront, checkout, order, vendor, and admin flows.
@@ -34,14 +36,16 @@ Aligned with `.ai/knowledge/core/architecture.md`, `.ai/knowledge/core/implement
 
 ### Cart and Checkout
 - Guest and authenticated cart support with `loomcraft_guest_token` cookie for guest ownership.
-- Default cart/session currency is now `LKR` when not explicitly provided.
+- Default canonical cart/session currency is now `AUD` when not explicitly provided.
 - Cart item create/update/delete endpoints implemented.
 - Cart page now includes a continue-shopping CTA for customers who want to add more products before checkout.
 - Checkout page enforces non-empty cart before rendering.
 - Checkout store flow creates order aggregate and clears cart items.
 - Checkout country selection now uses explicit country selectors instead of a hardcoded US default, with authenticated users defaulting from their latest prior order country when available and otherwise falling back to the configured application default.
 - Checkout keeps billing-details mirroring available and hides the billing form when billing matches shipping.
-- Checkout now shows PayPal LKR to USD conversion details before payment starts.
+- Checkout now shows PayPal AUD to USD conversion details before payment starts.
+- Public product, cart, and checkout amounts now convert from canonical AUD to the selected display currency when a current stored rate is available. Checkout identifies AUD as the order/Stripe charge currency and USD as the PayPal settlement currency.
+- Cart display refreshes each stored line price from the current product's AUD price, then calculates its line and subtotal amounts from that canonical value.
 - PayPal checkout supports both wallet redirect approval and on-page direct card entry via PayPal Card Fields.
 - Exchange-rate snapshots are stored historically and used to block stale PayPal conversions.
 - Exchange-rate syncing is implemented through a dedicated command and exchange-rate storage.
@@ -164,8 +168,8 @@ Aligned with `.ai/knowledge/core/architecture.md`, `.ai/knowledge/core/implement
 - `AGENTS.md` now explicitly requires reading `.ai/knowledge/core/deployment.md` before any deployment-related work and treats it as the deployment source of truth unless user overrides.
 - Production deployment workflow created at `.github/workflows/deploy-production.yml` to auto-deploy `main` to the VPS using build artifact + SSH release deployment.
 - Price display now uses formatted currency labels in major storefront and order views.
-- LKR prices render as `Rs. 5,000.00` style formatting instead of raw amount + currency code.
-- Checkout now presents PayPal settlement as `1 USD = ... LKR` and requires customer confirmation before wallet or card processing.
+- LKR display formatting remains available for the visitor-selected storefront currency.
+- Checkout presents PayPal settlement as an AUD-to-USD quote and requires customer confirmation before wallet or card processing.
 - Vendor product edit image deletion now uses corrected Wayfinder argument mapping for `/vendor/products/{product}/images/{image}`.
 - Public/buyer-facing commission messaging has been removed; commission details remain visible in vendor product create/edit flows only.
 - Dashboard now loads authenticated users' recent order histories via `DashboardController` + `ListDashboardOrderHistories` and displays them in a `/vendor/products`-style card layout with click-to-open detailed order popup.

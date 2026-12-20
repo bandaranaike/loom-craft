@@ -7,7 +7,7 @@ use RuntimeException;
 final readonly class Currency
 {
     /**
-     * @param  'USD'|'EUR'|'LKR'  $code
+     * @param  'AUD'|'NZD'|'LKR'|'EUR'|'USD'  $code
      */
     public function __construct(public string $code) {}
 
@@ -24,7 +24,7 @@ final readonly class Currency
 
     public static function default(): self
     {
-        $configured = config('commerce.base_currency', 'LKR');
+        $configured = config('commerce.base_currency', 'AUD');
 
         if (! is_string($configured)) {
             throw new RuntimeException('Configured base currency is invalid.');
@@ -34,10 +34,10 @@ final readonly class Currency
     }
 
     /**
-     * @return list<'LKR'>
+     * @return list<'AUD'|'NZD'|'LKR'|'EUR'|'USD'>
      */
     public static function supported(): array
     {
-        return ['LKR'];
+        return ['AUD', 'NZD', 'LKR', 'EUR', 'USD'];
     }
 }

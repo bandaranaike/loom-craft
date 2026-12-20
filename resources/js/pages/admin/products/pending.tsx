@@ -92,11 +92,11 @@ export default function PendingProducts() {
                                     </p>
                                     <p className="text-sm text-(--welcome-body-text)">
                                         Vendor price:{' '}
-                                        {formatMoney(product.vendor_price, 'LKR')}
+                                        {formatMoney(product.vendor_price, 'AUD')}
                                     </p>
                                     <p className="text-sm text-(--welcome-strong)">
                                         Selling price:{' '}
-                                        {formatMoney(product.selling_price, 'LKR')}
+                                        {formatMoney(product.selling_price, 'AUD')}
                                     </p>
                                     {product.submitted_at && (
                                         <p className="text-xs uppercase tracking-[0.2em] text-(--welcome-muted-text)">

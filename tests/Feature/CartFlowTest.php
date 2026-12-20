@@ -24,7 +24,7 @@ it('allows guests to add items to the cart', function () {
     $response = $this->post(route('cart.items.store'), [
         'product_id' => $product->id,
         'quantity' => 2,
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $response->assertRedirect(route('cart.show'));
@@ -49,8 +49,39 @@ it('shows the cart page for guests and queues a guest token cookie', function ()
         ->assertInertia(fn (Assert $page) => $page
             ->component('cart')
             ->where('cart.item_count', 0)
-            ->where('cart.currency', 'LKR')
+            ->where('cart.currency', 'AUD')
         );
+});
+
+it('refreshes existing cart item prices from current canonical AUD product prices', function () {
+    $vendor = Vendor::factory()->create(['status' => 'approved']);
+    $product = Product::factory()->for($vendor)->create([
+        'status' => 'active',
+        'selling_price' => '200.00',
+    ]);
+    $cart = Cart::query()->create([
+        'guest_token' => 'guest-token',
+        'currency' => 'AUD',
+    ]);
+    $cart->items()->create([
+        'product_id' => $product->id,
+        'quantity' => 2,
+        'unit_price' => '125.00',
+    ]);
+
+    $this->withCookie('loomcraft_guest_token', 'guest-token')
+        ->get(route('cart.show'))
+        ->assertSuccessful()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('cart')
+            ->where('cart.items.0.unit_price', '200.00')
+            ->where('cart.subtotal', '400.00')
+        );
+
+    $this->assertDatabaseHas('cart_items', [
+        'id' => $cart->items()->value('id'),
+        'unit_price' => '200.00',
+    ]);
 });
 
 it('shows a stock delay warning in the cart when quantity exceeds available pieces', function () {
@@ -68,7 +99,7 @@ it('shows a stock delay warning in the cart when quantity exceeds available piec
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -118,7 +149,7 @@ it('hides actual long preparation days in cart payloads', function () {
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -167,7 +198,7 @@ it('shows a large cart workload warning when distinct product count exceeds the 
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     foreach ($products as $product) {

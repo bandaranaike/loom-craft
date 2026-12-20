@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'base_currency' => env('COMMERCE_BASE_CURRENCY', 'LKR'),
+    'base_currency' => env('COMMERCE_BASE_CURRENCY', 'AUD'),
 
     'default_country_code' => env('COMMERCE_DEFAULT_COUNTRY_CODE', 'LK'),
 

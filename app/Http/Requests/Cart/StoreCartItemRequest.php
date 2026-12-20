@@ -27,7 +27,7 @@ class StoreCartItemRequest extends FormRequest
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'product_variation_id' => ['nullable', 'integer', 'exists:product_variations,id'],
             'quantity' => ['required', 'integer', 'min:1', 'max:25'],
-            'currency' => ['nullable', 'string', Rule::in(['LKR'])],
+            'currency' => ['nullable', 'string', Rule::in(['AUD'])],
         ];
     }
 
@@ -43,7 +43,7 @@ class StoreCartItemRequest extends FormRequest
             'quantity.required' => 'Select a quantity.',
             'quantity.min' => 'Quantity must be at least 1.',
             'quantity.max' => 'Quantity exceeds the maximum allowed.',
-            'currency.in' => 'Orders are processed in LKR.',
+            'currency.in' => 'Product prices are stored in AUD.',
         ];
     }
 }

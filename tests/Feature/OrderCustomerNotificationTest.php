@@ -86,7 +86,7 @@ function createCheckoutCartForNotification(): void
 
     Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ])->items()->create([
         'product_id' => $product->id,
         'quantity' => 1,
@@ -102,7 +102,7 @@ function checkoutPayloadForNotification(): array
     return [
         'guest_name' => 'Heritage Patron',
         'guest_email' => 'patron@example.com',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'shipping_responsibility' => 'platform',
         'payment_method' => 'cod',
         'shipping_full_name' => 'Heritage Patron',

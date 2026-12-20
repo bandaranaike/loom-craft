@@ -151,6 +151,12 @@ class CheckoutPayPalController extends Controller
                 throw new RuntimeException('PayPal payment was not completed.');
             }
 
+            $quote = PayPalPaymentQuote::fromArray($pendingCheckout['quote']);
+
+            if ($captureResult['amount'] !== $quote->convertedAmount || $captureResult['currency'] !== $quote->convertedCurrency) {
+                throw new RuntimeException('PayPal captured an amount that does not match the checkout quote.');
+            }
+
             $checkoutData = CheckoutStoreData::fromArray(
                 $pendingCheckout['data'],
                 $request->user(),
@@ -159,7 +165,7 @@ class CheckoutPayPalController extends Controller
             $result = $placeOrder->handle(
                 $checkoutData,
                 $captureResult['capture_id'],
-                PayPalPaymentQuote::fromArray($pendingCheckout['quote']),
+                $quote,
             );
         } catch (Throwable) {
             return redirect()
@@ -219,6 +225,12 @@ class CheckoutPayPalController extends Controller
                 throw new RuntimeException('PayPal payment was not completed.');
             }
 
+            $quote = PayPalPaymentQuote::fromArray($pendingCheckout['quote']);
+
+            if ($captureResult['amount'] !== $quote->convertedAmount || $captureResult['currency'] !== $quote->convertedCurrency) {
+                throw new RuntimeException('PayPal captured an amount that does not match the checkout quote.');
+            }
+
             $checkoutData = CheckoutStoreData::fromArray(
                 $pendingCheckout['data'],
                 $request->user(),
@@ -227,7 +239,7 @@ class CheckoutPayPalController extends Controller
             $result = $placeOrder->handle(
                 $checkoutData,
                 $captureResult['capture_id'],
-                PayPalPaymentQuote::fromArray($pendingCheckout['quote']),
+                $quote,
             );
         } catch (Throwable) {
             throw ValidationException::withMessages([

@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useState } from 'react';
 import type { CSSProperties, MouseEventHandler, PropsWithChildren, ReactNode } from 'react';
@@ -6,6 +6,7 @@ import ContactController from '@/actions/App/Http/Controllers/ContactController'
 import AppLogoIcon from '@/components/app-logo-icon';
 import LegalLinks from '@/components/legal-links';
 import { useAppearance } from '@/hooks/use-appearance';
+import { DEFAULT_CURRENCY } from '@/lib/currency';
 import natureSeal from '@/images/brand/natures-nature-seal.png';
 import loomCraftLogo from '@/images/brand/loomcraft-logo.png';
 import dumbaraPatterns from '@/images/dumbara-patterns.png';
@@ -30,7 +31,11 @@ const iconButtonClass =
     'inline-flex h-9 w-9 items-center justify-center rounded-full border border-(--welcome-border) bg-(--welcome-surface-3) text-(--welcome-muted-text) transition hover:bg-(--welcome-surface-1) hover:text-(--welcome-strong)';
 
 export default function PublicSiteLayout({ children, canRegister = true, showBrowseProducts = true, headerActions }: PublicSiteLayoutProps) {
-    const { auth, site } = usePage<SharedData>().props;
+    const { auth, currency, site } = usePage<SharedData>().props;
+    const currencyBase = currency?.base || DEFAULT_CURRENCY;
+    const selectedCurrency = currency?.selected || currencyBase;
+    const availableCurrencies = currency?.available ?? [];
+    const currencyRates = currency?.rates ?? {};
     const { resolvedAppearance, updateAppearance } = useAppearance();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const isDark = resolvedAppearance === 'dark';
@@ -52,6 +57,9 @@ export default function PublicSiteLayout({ children, canRegister = true, showBro
     };
     const isLoomCraft = site.key === 'loomcraft';
     const isNaturesNature = site.key === 'naturesnature';
+    const updateCurrency = (code: string): void => {
+        router.post('/currency', { currency: code }, { preserveScroll: true });
+    };
 
     const renderMenuActions = (isMobile: boolean = false): ReactNode => {
         if (headerActions) {
@@ -130,6 +138,20 @@ export default function PublicSiteLayout({ children, canRegister = true, showBro
                         <div className="flex items-center gap-3">
                             <nav className="hidden flex-wrap items-center gap-3 text-sm md:flex">
                                 {renderMenuActions()}
+                                <label className="sr-only" htmlFor="public-currency-select">Display currency</label>
+                                <select
+                                    id="public-currency-select"
+                                    aria-label="Display currency"
+                                    value={selectedCurrency}
+                                    onChange={(event) => updateCurrency(event.target.value)}
+                                    className="rounded-full border border-(--welcome-border) bg-(--welcome-surface-3) px-3 py-2 text-xs font-semibold text-(--welcome-strong)"
+                                >
+                                    {availableCurrencies.map((option) => (
+                                        <option key={option.code} value={option.code} disabled={option.code !== currencyBase && currencyRates[option.code] === undefined}>
+                                            {option.code} · {option.name}
+                                        </option>
+                                    ))}
+                                </select>
                                 <button
                                     type="button"
                                     onClick={() => updateAppearance(isDark ? 'light' : 'dark')}
@@ -165,6 +187,20 @@ export default function PublicSiteLayout({ children, canRegister = true, showBro
                             <nav className="mx-auto w-full max-w-6xl rounded-3xl border border-(--welcome-border-soft) bg-(--welcome-surface-1) px-5 py-4 text-sm shadow-[0_28px_70px_-30px_var(--welcome-shadow)]">
                                 <p className="pb-2 text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">Navigation</p>
                                 {renderMenuActions(true)}
+                                <label className="mb-2 mt-4 block text-xs font-semibold tracking-[0.18em] text-(--welcome-muted-text) uppercase" htmlFor="public-currency-select-mobile">Display currency</label>
+                                <select
+                                    id="public-currency-select-mobile"
+                                    aria-label="Display currency"
+                                    value={selectedCurrency}
+                                    onChange={(event) => updateCurrency(event.target.value)}
+                                    className="mb-3 w-full rounded-xl border border-(--welcome-border) bg-(--welcome-surface-3) px-3 py-2 text-sm font-semibold text-(--welcome-strong)"
+                                >
+                                    {availableCurrencies.map((option) => (
+                                        <option key={option.code} value={option.code} disabled={option.code !== currencyBase && currencyRates[option.code] === undefined}>
+                                            {option.code} · {option.name}
+                                        </option>
+                                    ))}
+                                </select>
                                 <button
                                     type="button"
                                     onClick={() => updateAppearance(isDark ? 'light' : 'dark')}

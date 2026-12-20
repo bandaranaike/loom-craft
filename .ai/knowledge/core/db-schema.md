@@ -3,7 +3,7 @@
 Schema snapshot derived from `.ai/db.sql`, the latest SQL dump of the database, plus code-verified schema changes that landed after the last dump.
 
 Last synchronized with `.ai/db.sql`: 2026-04-05.
-Code-verified updates through: 2026-06-18.
+Code-verified updates through: 2026-12-20.
 
 ---
 
@@ -471,6 +471,8 @@ Indexes:
 - `invoices_invoice_number_unique` on `invoice_number`
 - `invoices_status_index` on `status`
 
+Invoice currency, subtotal, commission, and total are copied from the order when it is created. They remain historical AUD snapshots and are not recalculated from current product prices or visitor display preferences.
+
 ---
 
 ### shipments
@@ -669,6 +671,23 @@ Indexes:
 
 ---
 
+### currencies
+
+Supported canonical and storefront currencies.
+
+- `id` (bigint unsigned, PK)
+- `code` (varchar(3), unique)
+- `name` (varchar(255))
+- `symbol` (varchar(8))
+- `decimal_places` (tinyint unsigned, default `2`)
+- `is_enabled` (boolean/tinyint(1), default `1`)
+- `created_at` (timestamp, nullable)
+- `updated_at` (timestamp, nullable)
+
+Application pricing is canonical in AUD. Enabled currencies may be selected for storefront display, with rates stored in `exchange_rates`.
+
+---
+
 ### vendor_payouts
 
 Earnings distribution to vendors.
@@ -863,6 +882,7 @@ Indexes:
 - `product_reviews` is not present in the SQL dump even though existing knowledge/tasks indicate reviews were implemented.
 - Several tables rely only on foreign-key support indexes and do not have separately named explicit indexes in the dump.
 - The database currently includes exchange-rate fields on `payments` plus a dedicated `exchange_rates` table, which means currency conversion is now part of persisted checkout/payment data.
+- `orders` and `invoices` retain canonical AUD totals; `payments` retains the provider settlement amount/currency and, for PayPal, the original AUD amount plus rate/source/fetch-time snapshot. These stored values support historical displays independent of later preference and exchange-rate changes.
 - Shipment parcel metrics now exist at shipment level, return parcel metrics exist on return records, and product dead weight is modeled on products.
 - `order_refunds` stores manual return refund records linked to orders, returns, payments, and the recording admin.
 - `order_returns` stores inspection, replacement order/shipment links, and vendor reimbursement amount/status/reference fields for manual settlement.

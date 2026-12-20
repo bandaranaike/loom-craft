@@ -155,7 +155,7 @@ export default function ProductCreate() {
                             </div>
 
                             {status && (
-                                <div className="mt-4 rounded-3xl border border-(--welcome-accent-40) bg-(--welcome-surface-3) px-4 py-3 text-sm text-(--welcome-muted-text)">
+                                <div className="mt-4 rounded-3xl border border-[#a9b99d] bg-[#edf2e8] px-4 py-3 text-sm text-[#344632] dark:border-[#556b52] dark:bg-[#263326] dark:text-[#dce8d5]">
                                     {status}
                                 </div>
                             )}

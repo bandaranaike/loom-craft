@@ -113,6 +113,8 @@ class CheckoutStripeController extends Controller
             $result = $placeOrder->handle(
                 $checkoutData,
                 is_string($checkoutSession->payment_intent) ? $checkoutSession->payment_intent : $checkoutSession->id,
+                null,
+                $pendingCheckout['subtotal'],
             );
         } catch (Throwable) {
             return redirect()

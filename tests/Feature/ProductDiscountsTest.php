@@ -62,7 +62,7 @@ test('checkout persists discounted prices using the highest applicable discount'
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -74,7 +74,7 @@ test('checkout persists discounted prices using the highest applicable discount'
     $payload = [
         'guest_name' => 'Discount Buyer',
         'guest_email' => 'buyer@example.com',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'shipping_responsibility' => 'platform',
         'payment_method' => 'stripe',
         'shipping_full_name' => 'Discount Buyer',

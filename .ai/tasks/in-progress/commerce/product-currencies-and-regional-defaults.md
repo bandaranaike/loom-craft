@@ -2,9 +2,9 @@
 
 ## Metadata
 
-- Status: planned
+- Status: in progress
 - Created: 2026-12-18
-- Updated: 2026-12-19
+- Updated: 2026-12-20
 - Source: user request
 - Priority: high
 
@@ -92,4 +92,31 @@ Keep every product, variation, cart calculation, and order's canonical price in 
 
 ## Completion Notes
 
-Task captured for planning only. No implementation started.
+### Completed in this implementation pass
+
+- Added currency metadata schema/model and an idempotent seeder for AUD, NZD, LKR, EUR, and USD.
+- Expanded the Currency value object to AUD, NZD, LKR, EUR, and USD. Changed the configured canonical base and new cart/checkout validation to AUD. The user manually updated existing product and variation prices to AUD; no automatic price migration was added.
+- Extended the existing hourly exchange-rate sync to save AUD-based snapshots for NZD, LKR, EUR, and USD in the existing history table, including the PayPal AUD-to-USD quote. Validation happens before inserts; display snapshots are written transactionally and cached reads are invalidated.
+- Cached display rates are checked against the staleness threshold on every read, including when a cached snapshot crosses the stale boundary.
+- Added server-side currency preference validation and persistence in the session plus a one-year Secure, HttpOnly, SameSite=Lax cookie. Shared Inertia props now include currency metadata, region-derived initial default, and current rate snapshots.
+- Added focused tests for currency seeding, preference validation/persistence, and hourly rate snapshots.
+- Updated vendor and product price labels, product structured-data currency, and PayPal checkout copy to identify AUD as the canonical price currency.
+- Added the public display-currency selector and converted public product, cart, and checkout amount presentation from AUD using the available current rates. Cart lines refresh from current canonical product prices.
+- Updated currency requirements in the best-practices, implementation-guide, order-process, implementation-status, and database-schema knowledge documents.
+- Earlier implementation notes recorded that TypeScript checking and focused seeding/rate/preference tests passed, while the broader cart/checkout suite still had 419 CSRF responses and unrelated expectation/setup failures. These checks have not been rerun for the current changes.
+
+### Remaining before this task is complete
+
+- Existing product and variation prices have been manually updated to AUD by the user. No automatic conversion migration was added and no legacy amounts were reinterpreted.
+- Historical order and invoice totals remain stored AUD snapshots. Customer and vendor order views format these records using saved currencies and payment settlement fields, independent of current display preference and rate data. The user confirmed past transactions are not editable.
+- Stripe shows the canonical AUD charge amount at checkout. Its return handler validates the paid Stripe session amount/currency against the pending checkout snapshot, and order placement verifies the current cart still matches that canonical amount.
+- PayPal checkout continues to create USD from an AUD quote snapshot. Both wallet and card capture handlers validate the returned capture amount and currency against that exact pending quote before saving the quote fields on the payment.
+- Updated currency guardrails, order-process, schema, implementation-guide, and implementation-status documentation for historical amounts and provider verification.
+- Focused currency coverage passed: `SyncExchangeRatesCommandTest` and `CurrencyPreferenceTest` (7 tests, 43 assertions). Focused Stripe and PayPal wallet/card callback coverage passed (3 tests, 17 assertions). Frontend TypeScript checking passed and Pint formatted the changed PHP files.
+- Checkout money formatting now falls back to the source currency (or AUD when neither currency is available) if shared currency props are missing or blank, preventing `Intl.NumberFormat` from throwing during rendering.
+- The public layout now tolerates missing or partial shared currency props by defaulting the selector to AUD and rendering an empty option list when currency metadata is unavailable.
+- The full `CheckoutTest` file still has 14 failures and 12 passes. Most POST failures return 419 because those tests do not include the required CSRF token; other failures include an outdated default payment method expectation and legacy checkout/order setup assumptions. Investigate these broader failures with the user before considering the task verified.
+
+This task remains in progress until the broader checkout test failures are investigated and the currency flow is verified against the resulting test baseline.
+
+The user confirmed existing product and variation prices are now AUD. Do not add an automatic conversion migration or reinterpret legacy amounts. Application pricing and all new product/variation inputs use canonical AUD.

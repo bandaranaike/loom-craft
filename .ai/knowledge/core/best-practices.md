@@ -79,7 +79,7 @@ Always enforce permissions on the backend (policies/gates/middleware).
 - Never accept `selling_price` from user input; calculate from `vendor_price`
 - Store commission rate in `COMMERCE_COMMISSION_RATE` and access it through `config('commerce.commission_rate')`
 - Public product URLs must use `/product/{slug}`
-- Keep currency fixed to `USD`, `EUR`, `LKR` at order/payment level
+- Product and variation prices are canonical in AUD. Storefront display currency may be AUD, NZD, LKR, EUR, or USD and must use persisted exchange-rate snapshots. Order and payment currency must identify the canonical or actually charged amount unambiguously.
 - Enforce one feedback/suggestion record per authenticated user in application flow (upsert, not duplicate insert)
 
 ## Product Media Storage

@@ -69,7 +69,7 @@ class PayPalOrderService
     }
 
     /**
-     * @return array{capture_id: string, status: string}
+     * @return array{capture_id: string, status: string, amount: string, currency: string}
      *
      * @throws ConnectionException
      * @throws RequestException
@@ -83,14 +83,18 @@ class PayPalOrderService
 
         $status = $response['status'] ?? null;
         $captureId = $response['purchase_units'][0]['payments']['captures'][0]['id'] ?? null;
+        $amount = $response['purchase_units'][0]['payments']['captures'][0]['amount']['value'] ?? null;
+        $currency = $response['purchase_units'][0]['payments']['captures'][0]['amount']['currency_code'] ?? null;
 
-        if (! is_string($status) || ! is_string($captureId) || $captureId === '') {
+        if (! is_string($status) || ! is_string($captureId) || $captureId === '' || ! is_string($amount) || ! is_string($currency)) {
             throw new RuntimeException('PayPal capture response is invalid.');
         }
 
         return [
             'capture_id' => $captureId,
             'status' => $status,
+            'amount' => $amount,
+            'currency' => strtoupper($currency),
         ];
     }
 

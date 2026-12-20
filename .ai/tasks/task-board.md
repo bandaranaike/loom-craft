@@ -1,10 +1,9 @@
 # Task Board
 
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 ## Planned
 
-- [commerce/product-currencies-and-regional-defaults](/var/www/loom-craft/.ai/tasks/planned/commerce/product-currencies-and-regional-defaults.md)
 - [commerce/category-quantity-order-discounts](/var/www/loom-craft/.ai/tasks/planned/commerce/category-quantity-order-discounts.md)
 - [fulfillment/order-stickers-and-label-printing-requirements](/var/www/loom-craft/.ai/tasks/planned/fulfillment/order-stickers-and-label-printing-requirements.md)
 - [fulfillment/shipping-label-pdf-generation-and-print-pipeline](/var/www/loom-craft/.ai/tasks/planned/fulfillment/shipping-label-pdf-generation-and-print-pipeline.md)
@@ -13,6 +12,7 @@ Last updated: 2026-12-19
 
 ## In Progress
 
+- [commerce/product-currencies-and-regional-defaults](/var/www/loom-craft/.ai/tasks/in-progress/commerce/product-currencies-and-regional-defaults.md) — checkout formatter and public selector tolerate missing shared currency props.
 - [fulfillment/customer-order-cancellation-and-returns](/var/www/loom-craft/.ai/tasks/planned/fulfillment/customer-order-cancellation-and-returns.md)
 - [fulfillment/end-to-end-order-fulfillment-platform](/var/www/loom-craft/.ai/tasks/in-progress/fulfillment/end-to-end-order-fulfillment-platform.md)
 - [fulfillment/admin-order-shipment-enhancements](/var/www/loom-craft/.ai/tasks/in-progress/fulfillment/admin-order-shipment-enhancements.md)
@@ -58,6 +58,7 @@ Last updated: 2026-12-19
 
 ### Product
 
+- [loomcraft-product-category-seeder](/var/www/loom-craft/.ai/tasks/completed/product/loomcraft-product-category-seeder.md)
 - [product-catalog-json-generation](/var/www/loom-craft/.ai/tasks/completed/product/product-catalog-json-generation.md)
 - [product-categories](/var/www/loom-craft/.ai/tasks/completed/product/product-categories.md)
 - [product-colors](/var/www/loom-craft/.ai/tasks/completed/product/product-colors.md)
@@ -71,6 +72,7 @@ Last updated: 2026-12-19
 
 ### UI
 
+- [vendor-product-form-success-banner-colors](/var/www/loom-craft/.ai/tasks/completed/ui/vendor-product-form-success-banner-colors.md)
 - [browser-local-timezone-order-times](/var/www/loom-craft/.ai/tasks/completed/ui/browser-local-timezone-order-times.md)
 - [dashboard-navigation-and-mobile-overflow](/var/www/loom-craft/.ai/tasks/completed/ui/dashboard-navigation-and-mobile-overflow.md)
 - [home-page-category-sections](/var/www/loom-craft/.ai/tasks/completed/ui/home-page-category-sections.md)

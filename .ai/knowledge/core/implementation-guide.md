@@ -144,9 +144,14 @@ This document translates the approved architecture into concrete implementation 
 - Cash on delivery
 
 ### Supported Currencies
-- USD
-- EUR
-- LKR
+- Canonical product and variation price currency: AUD
+- Storefront display currencies: AUD, NZD, LKR, EUR, USD
+- PayPal settlement currency: USD, converted from AUD using a persisted rate snapshot
+- Stripe charge currency: AUD
+
+Order and invoice totals are immutable AUD snapshots. Payment records separately retain the actual provider amount and currency; PayPal records also retain the original AUD amount, exchange rate, provider source, and rate timestamp. Historical order views use saved order/payment currencies and never the visitor's current display preference.
+
+When there is no saved visitor preference, use the country from `Accept-Language` to choose AUD for AU, NZD for NZ, LKR for LK, USD for US, and EUR for Eurozone country codes. Unknown, unsupported, or stale-rate choices fall back to AUD.
 
 ### Refund Policy
 - Manual refunds only via disputes

@@ -6,10 +6,12 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Notifications\OrderCustomerNotification;
 use App\Services\Payments\StripeCheckoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Stripe\Checkout\Session;
 
@@ -28,7 +30,7 @@ it('shows checkout for guests and preserves the guest token cookie', function ()
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -57,7 +59,7 @@ it('requires a shipping phone number at checkout', function () {
         ->post(route('checkout.store'), [
             'guest_name' => 'Heritage Patron',
             'guest_email' => 'patron@example.com',
-            'currency' => 'LKR',
+            'currency' => 'AUD',
             'shipping_responsibility' => 'platform',
             'payment_method' => 'cod',
             'return_policy_agreement' => true,
@@ -82,7 +84,7 @@ it('saves checkout shipping phone to an authenticated users empty profile phone'
     ]);
     $cart = Cart::query()->create([
         'user_id' => $user->id,
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
     $cart->items()->create([
         'product_id' => $product->id,
@@ -92,7 +94,7 @@ it('saves checkout shipping phone to an authenticated users empty profile phone'
 
     $this->actingAs($user)
         ->post(route('checkout.store'), [
-            'currency' => 'LKR',
+            'currency' => 'AUD',
             'shipping_responsibility' => 'platform',
             'payment_method' => 'bank_transfer',
             'return_policy_agreement' => true,
@@ -126,7 +128,7 @@ it('uses the authenticated users latest order address country as the checkout de
 
     $cart = Cart::query()->create([
         'user_id' => $user->id,
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -138,7 +140,7 @@ it('uses the authenticated users latest order address country as the checkout de
     $order = Order::query()->create([
         'user_id' => $user->id,
         'status' => 'fulfilled',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'subtotal' => '180.00',
         'commission_total' => '180.00',
         'total' => '180.00',
@@ -180,7 +182,7 @@ it('falls back to the first available checkout payment method when stripe is not
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -226,7 +228,7 @@ it('only exposes enabled checkout payment methods', function () {
 
         Cart::query()->create([
             'guest_token' => 'guest-token',
-            'currency' => 'LKR',
+            'currency' => 'AUD',
         ])->items()->create([
             'product_id' => $product->id,
             'quantity' => 1,
@@ -259,7 +261,7 @@ it('does not expose shipping responsibility options on checkout', function () {
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -290,7 +292,7 @@ it('renders the csrf token meta tag on checkout', function () {
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -323,7 +325,7 @@ it('shows stock delay warnings during checkout when quantity exceeds available p
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -370,7 +372,7 @@ it('hides actual long preparation days during checkout', function () {
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -411,7 +413,7 @@ it('creates a pending order from checkout and clears the cart', function () {
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -423,7 +425,7 @@ it('creates a pending order from checkout and clears the cart', function () {
     $payload = [
         'guest_name' => 'Heritage Patron',
         'guest_email' => 'patron@example.com',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'shipping_responsibility' => 'platform',
         'payment_method' => 'cod',
         'return_policy_agreement' => true,
@@ -458,7 +460,7 @@ it('creates a pending order from checkout and clears the cart', function () {
     $this->assertDatabaseHas('orders', [
         'id' => $order->id,
         'status' => 'pending',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'subtotal' => '180.00',
         'commission_total' => $expectedCommissionAmount,
         'total' => '180.00',
@@ -489,14 +491,14 @@ it('creates a pending order from checkout and clears the cart', function () {
         'method' => 'cod',
         'status' => 'collection_pending',
         'amount' => '180.00',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'original_amount' => '180.00',
-        'original_currency' => 'LKR',
+        'original_currency' => 'AUD',
     ]);
 
     $this->assertDatabaseHas('invoices', [
         'order_id' => $order->id,
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'subtotal' => '180.00',
         'total' => '180.00',
     ]);
@@ -539,7 +541,7 @@ it('still places a pending order when requested quantity exceeds available piece
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -551,7 +553,7 @@ it('still places a pending order when requested quantity exceeds available piece
     $payload = [
         'guest_name' => 'Heritage Patron',
         'guest_email' => 'patron@example.com',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'shipping_responsibility' => 'platform',
         'payment_method' => 'bank_transfer',
         'return_policy_agreement' => true,
@@ -606,7 +608,7 @@ it('does not place a stripe order through the generic checkout endpoint', functi
 
     Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ])->items()->create([
         'product_id' => $product->id,
         'quantity' => 1,
@@ -619,7 +621,7 @@ it('does not place a stripe order through the generic checkout endpoint', functi
         ->post(route('checkout.store'), [
             'guest_name' => 'Heritage Patron',
             'guest_email' => 'patron@example.com',
-            'currency' => 'LKR',
+            'currency' => 'AUD',
             'shipping_responsibility' => 'platform',
             'payment_method' => 'stripe',
             'return_policy_agreement' => true,
@@ -658,7 +660,7 @@ it('rejects checkout payment methods disabled in commerce config', function () {
             ->post(route('checkout.store'), [
                 'guest_name' => 'Heritage Patron',
                 'guest_email' => 'patron@example.com',
-                'currency' => 'LKR',
+                'currency' => 'AUD',
                 'shipping_responsibility' => 'platform',
                 'payment_method' => 'bank_transfer',
                 'return_policy_agreement' => true,
@@ -711,7 +713,7 @@ it('returns a stripe checkout url and stores pending checkout data in session', 
 
     Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ])->items()->create([
         'product_id' => $product->id,
         'quantity' => 1,
@@ -723,7 +725,7 @@ it('returns a stripe checkout url and stores pending checkout data in session', 
         ->postJson(route('checkout.stripe.create'), [
             'guest_name' => 'Heritage Patron',
             'guest_email' => 'patron@example.com',
-            'currency' => 'LKR',
+            'currency' => 'AUD',
             'shipping_responsibility' => 'platform',
             'payment_method' => 'stripe',
             'return_policy_agreement' => true,
@@ -752,7 +754,7 @@ it('returns a stripe checkout url and stores pending checkout data in session', 
 
     $response->assertSessionHas('checkout.stripe.pending.cs_test_123.data.payment_method', 'stripe');
     $response->assertSessionHas('checkout.stripe.pending.cs_test_123.subtotal', '180.00');
-    $response->assertSessionHas('checkout.stripe.pending.cs_test_123.currency', 'LKR');
+    $response->assertSessionHas('checkout.stripe.pending.cs_test_123.currency', 'AUD');
 });
 
 it('fails gracefully when stripe is not configured', function () {
@@ -768,7 +770,7 @@ it('fails gracefully when stripe is not configured', function () {
 
     Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ])->items()->create([
         'product_id' => $product->id,
         'quantity' => 1,
@@ -780,7 +782,7 @@ it('fails gracefully when stripe is not configured', function () {
         ->postJson(route('checkout.stripe.create'), [
             'guest_name' => 'Heritage Patron',
             'guest_email' => 'patron@example.com',
-            'currency' => 'LKR',
+            'currency' => 'AUD',
             'shipping_responsibility' => 'platform',
             'payment_method' => 'stripe',
             'return_policy_agreement' => true,
@@ -808,6 +810,8 @@ it('fails gracefully when stripe is not configured', function () {
 });
 
 it('completes a stripe checkout and creates the final order', function () {
+    Notification::fake();
+
     $service = Mockery::mock(StripeCheckoutService::class);
     $service->shouldReceive('retrieveCheckoutSession')->once()->andReturn(
         Session::constructFrom([
@@ -815,7 +819,7 @@ it('completes a stripe checkout and creates the final order', function () {
             'payment_status' => 'paid',
             'payment_intent' => 'pi_test_123',
             'amount_total' => 18000,
-            'currency' => 'lkr',
+            'currency' => 'aud',
         ]),
     );
     $service->shouldReceive('normalizeAmountTotal')->once()->with(18000)->andReturn('180.00');
@@ -833,7 +837,7 @@ it('completes a stripe checkout and creates the final order', function () {
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -845,7 +849,7 @@ it('completes a stripe checkout and creates the final order', function () {
     $payload = [
         'guest_name' => 'Heritage Patron',
         'guest_email' => 'patron@example.com',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'shipping_responsibility' => 'platform',
         'payment_method' => 'stripe',
         'return_policy_agreement' => true,
@@ -873,7 +877,7 @@ it('completes a stripe checkout and creates the final order', function () {
                 'cs_test_123' => [
                     'data' => $payload,
                     'subtotal' => '180.00',
-                    'currency' => 'LKR',
+                    'currency' => 'AUD',
                     'guest_token' => 'guest-token',
                     'created_at' => now()->timestamp,
                 ],
@@ -890,15 +894,17 @@ it('completes a stripe checkout and creates the final order', function () {
         'method' => 'stripe',
         'status' => 'paid',
         'amount' => '180.00',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'original_amount' => '180.00',
-        'original_currency' => 'LKR',
+        'original_currency' => 'AUD',
         'provider_reference' => 'pi_test_123',
     ]);
 
     $this->assertDatabaseMissing('cart_items', [
         'cart_id' => $cart->id,
     ]);
+
+    Notification::assertSentOnDemand(OrderCustomerNotification::class);
 });
 
 it('returns to checkout when a stripe checkout session cannot be matched', function () {
@@ -965,7 +971,7 @@ it('creates a PayPal order and stores pending checkout data in session', functio
 
     Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ])->items()->create([
         'product_id' => $product->id,
         'quantity' => 1,
@@ -975,7 +981,7 @@ it('creates a PayPal order and stores pending checkout data in session', functio
     $payload = [
         'guest_name' => 'Heritage Patron',
         'guest_email' => 'patron@example.com',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'shipping_responsibility' => 'platform',
         'payment_method' => 'paypal',
         'return_policy_agreement' => true,
@@ -1050,7 +1056,7 @@ it('creates a PayPal card order and stores pending checkout data in session', fu
 
     Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ])->items()->create([
         'product_id' => $product->id,
         'quantity' => 1,
@@ -1060,7 +1066,7 @@ it('creates a PayPal card order and stores pending checkout data in session', fu
     $payload = [
         'guest_name' => 'Heritage Patron',
         'guest_email' => 'patron@example.com',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'shipping_responsibility' => 'platform',
         'payment_method' => 'paypal_card',
         'return_policy_agreement' => true,
@@ -1123,7 +1129,7 @@ it('requires paypal conversion confirmation before creating a paypal order', fun
 
     Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ])->items()->create([
         'product_id' => $product->id,
         'quantity' => 1,
@@ -1135,7 +1141,7 @@ it('requires paypal conversion confirmation before creating a paypal order', fun
         ->postJson(route('checkout.paypal.create'), [
             'guest_name' => 'Heritage Patron',
             'guest_email' => 'patron@example.com',
-            'currency' => 'LKR',
+            'currency' => 'AUD',
             'shipping_responsibility' => 'platform',
             'payment_method' => 'paypal',
             'return_policy_agreement' => true,
@@ -1184,7 +1190,7 @@ it('blocks paypal checkout when the latest exchange rate is stale', function () 
 
     Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ])->items()->create([
         'product_id' => $product->id,
         'quantity' => 1,
@@ -1196,7 +1202,7 @@ it('blocks paypal checkout when the latest exchange rate is stale', function () 
         ->postJson(route('checkout.paypal.create'), [
             'guest_name' => 'Heritage Patron',
             'guest_email' => 'patron@example.com',
-            'currency' => 'LKR',
+            'currency' => 'AUD',
             'shipping_responsibility' => 'platform',
             'payment_method' => 'paypal',
             'return_policy_agreement' => true,
@@ -1227,6 +1233,8 @@ it('blocks paypal checkout when the latest exchange rate is stale', function () 
 });
 
 it('captures a PayPal order and creates the final order', function () {
+    Notification::fake();
+
     config()->set('services.paypal.client_id', 'paypal-client');
     config()->set('services.paypal.client_secret', 'paypal-secret');
     config()->set('services.paypal.base_url', 'https://api-m.sandbox.paypal.com');
@@ -1243,6 +1251,10 @@ it('captures a PayPal order and creates the final order', function () {
                         'captures' => [
                             [
                                 'id' => 'PAYPAL-CAPTURE-1',
+                                'amount' => [
+                                    'currency_code' => 'USD',
+                                    'value' => '0.60',
+                                ],
                             ],
                         ],
                     ],
@@ -1263,7 +1275,7 @@ it('captures a PayPal order and creates the final order', function () {
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -1275,7 +1287,7 @@ it('captures a PayPal order and creates the final order', function () {
     $payload = [
         'guest_name' => 'Heritage Patron',
         'guest_email' => 'patron@example.com',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'shipping_responsibility' => 'platform',
         'payment_method' => 'paypal',
         'return_policy_agreement' => true,
@@ -1305,7 +1317,7 @@ it('captures a PayPal order and creates the final order', function () {
                     'data' => $payload,
                     'quote' => [
                         'original_amount' => '180.00',
-                        'original_currency' => 'LKR',
+                        'original_currency' => 'AUD',
                         'converted_amount' => '0.60',
                         'converted_currency' => 'USD',
                         'exchange_rate' => '0.00333333',
@@ -1330,7 +1342,7 @@ it('captures a PayPal order and creates the final order', function () {
         'amount' => '0.60',
         'currency' => 'USD',
         'original_amount' => '180.00',
-        'original_currency' => 'LKR',
+        'original_currency' => 'AUD',
         'exchange_rate' => '0.00333333',
         'exchange_rate_source' => 'open_er_api',
         'provider_reference' => 'PAYPAL-CAPTURE-1',
@@ -1339,9 +1351,13 @@ it('captures a PayPal order and creates the final order', function () {
     $this->assertDatabaseMissing('cart_items', [
         'cart_id' => $cart->id,
     ]);
+
+    Notification::assertSentOnDemand(OrderCustomerNotification::class);
 });
 
 it('captures a PayPal card order and creates the final order', function () {
+    Notification::fake();
+
     config()->set('services.paypal.client_id', 'paypal-client');
     config()->set('services.paypal.client_secret', 'paypal-secret');
     config()->set('services.paypal.base_url', 'https://api-m.sandbox.paypal.com');
@@ -1358,6 +1374,10 @@ it('captures a PayPal card order and creates the final order', function () {
                         'captures' => [
                             [
                                 'id' => 'PAYPAL-CARD-CAPTURE-1',
+                                'amount' => [
+                                    'currency_code' => 'USD',
+                                    'value' => '0.60',
+                                ],
                             ],
                         ],
                     ],
@@ -1378,7 +1398,7 @@ it('captures a PayPal card order and creates the final order', function () {
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -1390,7 +1410,7 @@ it('captures a PayPal card order and creates the final order', function () {
     $payload = [
         'guest_name' => 'Heritage Patron',
         'guest_email' => 'patron@example.com',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'shipping_responsibility' => 'platform',
         'payment_method' => 'paypal_card',
         'return_policy_agreement' => true,
@@ -1413,14 +1433,16 @@ it('captures a PayPal card order and creates the final order', function () {
         'billing_phone' => '0770000000',
     ];
 
+    $csrfToken = 'paypal-card-capture-test-token';
     $response = $this
         ->withSession([
+            '_token' => $csrfToken,
             'checkout.paypal.pending' => [
                 'PAYPAL-CARD-ORDER-1' => [
                     'data' => $payload,
                     'quote' => [
                         'original_amount' => '180.00',
-                        'original_currency' => 'LKR',
+                        'original_currency' => 'AUD',
                         'converted_amount' => '0.60',
                         'converted_currency' => 'USD',
                         'exchange_rate' => '0.00333333',
@@ -1433,6 +1455,7 @@ it('captures a PayPal card order and creates the final order', function () {
             ],
         ])
         ->postJson(route('checkout.paypal.card.capture'), [
+            '_token' => $csrfToken,
             'order_id' => 'PAYPAL-CARD-ORDER-1',
         ]);
 
@@ -1449,7 +1472,7 @@ it('captures a PayPal card order and creates the final order', function () {
         'amount' => '0.60',
         'currency' => 'USD',
         'original_amount' => '180.00',
-        'original_currency' => 'LKR',
+        'original_currency' => 'AUD',
         'exchange_rate' => '0.00333333',
         'exchange_rate_source' => 'open_er_api',
         'provider_reference' => 'PAYPAL-CARD-CAPTURE-1',
@@ -1458,4 +1481,6 @@ it('captures a PayPal card order and creates the final order', function () {
     $this->assertDatabaseMissing('cart_items', [
         'cart_id' => $cart->id,
     ]);
+
+    Notification::assertSentOnDemand(OrderCustomerNotification::class);
 });

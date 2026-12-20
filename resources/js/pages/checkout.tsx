@@ -8,7 +8,7 @@ import SeoHead from '@/components/seo-head';
 import PublicSiteLayout from '@/layouts/public-site-layout';
 import { countryOptions } from '@/lib/countries';
 import { csrfHeaders } from '@/lib/csrf';
-import { formatMoney } from '@/lib/currency';
+import { formatConvertedMoney, formatMoney } from '@/lib/currency';
 import { cn } from '@/lib/utils';
 import { show as cartShow } from '@/routes/cart';
 import { store as checkoutStore } from '@/routes/checkout';
@@ -117,7 +117,7 @@ const defaultPaymentDescription = (method: string): string => {
         case 'paypal_card':
             return 'Enter card details securely with PayPal card fields.';
         case 'stripe':
-            return 'Recommended for secure card checkout in LKR.';
+            return 'Recommended for secure card checkout in AUD.';
         case 'bank_transfer':
             return 'Place the order now and upload your transfer proof later.';
         case 'cod':
@@ -225,7 +225,7 @@ export default function CheckoutPage({
     paypal_quote = null,
     paypal_unavailable_reason = null,
 }: CheckoutPageProps) {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, currency: displayCurrency } = usePage<SharedData>().props;
     const [mirrorBilling, setMirrorBilling] = useState(true);
     const [paypalProcessing, setPaypalProcessing] = useState(false);
     const [stripeProcessing, setStripeProcessing] = useState(false);
@@ -765,7 +765,7 @@ export default function CheckoutPage({
                                         </div>
                                     </div>
                                     <p className="mt-4 text-sm text-(--welcome-body-text)">
-                                        PayPal does not support LKR, so your payment will be converted to USD automatically using the latest stored market rate.
+                                        PayPal will convert your AUD order total to USD using the latest stored market rate.
                                     </p>
                                     <label className="mt-4 flex items-start gap-3 text-sm text-(--welcome-strong)">
                                         <input
@@ -774,7 +774,7 @@ export default function CheckoutPage({
                                             onChange={(event) => form.setData('paypal_conversion_confirmed', event.target.checked)}
                                             className="mt-1 h-4 w-4 rounded border-(--welcome-border)"
                                         />
-                                        <span>I understand that my LoomCraft total stays in LKR and PayPal will charge the approximate USD amount shown above.</span>
+                                        <span>I understand that my LoomCraft total stays in AUD and PayPal will charge the approximate USD amount shown above.</span>
                                     </label>
                                     <InputError message={form.errors.paypal_conversion_confirmed} />
                                 </div>
@@ -867,17 +867,17 @@ export default function CheckoutPage({
                                     )}
                                     <p className="text-xs tracking-[0.3em] text-(--welcome-muted-text) uppercase">
                                         {item.vendor_slug ? <Link href={vendorShow(item.vendor_slug)}>{item.vendor_name}</Link> : item.vendor_name} • {item.quantity} ×{' '}
-                                        {formatMoney(item.unit_price, cart.currency)}
+                                        {formatConvertedMoney(item.unit_price, displayCurrency.base, displayCurrency.selected, displayCurrency.rates)}
                                     </p>
                                     {item.has_discount && (
                                         <p className="text-xs text-(--welcome-muted-text) line-through decoration-(--welcome-muted-text) decoration-1">
-                                            {item.quantity} × {formatMoney(item.original_unit_price, cart.currency)} • {item.effective_discount_percentage}% off
+                                            {item.quantity} × {formatConvertedMoney(item.original_unit_price, displayCurrency.base, displayCurrency.selected, displayCurrency.rates)} • {item.effective_discount_percentage}% off
                                         </p>
                                     )}
-                                    <p className="text-sm text-(--welcome-strong)">Line total {formatMoney(item.line_total, cart.currency)}</p>
+                                    <p className="text-sm text-(--welcome-strong)">Line total {formatConvertedMoney(item.line_total, displayCurrency.base, displayCurrency.selected, displayCurrency.rates)}</p>
                                     {item.has_discount && (
                                         <p className="text-xs text-(--welcome-muted-text) line-through decoration-(--welcome-muted-text) decoration-1">
-                                            {formatMoney(item.original_line_total, cart.currency)}
+                                            {formatConvertedMoney(item.original_line_total, displayCurrency.base, displayCurrency.selected, displayCurrency.rates)}
                                         </p>
                                     )}
                                     <DismissibleStockDelayAlert
@@ -902,10 +902,10 @@ export default function CheckoutPage({
                             </div>
                             <div className="flex items-center justify-between">
                                 <span className="tracking-[0.3em] text-(--welcome-muted-text) uppercase">Subtotal</span>
-                                <span>{formatMoney(cart.subtotal, cart.currency)}</span>
+                                <span>{formatConvertedMoney(cart.subtotal, displayCurrency.base, displayCurrency.selected, displayCurrency.rates)}</span>
                             </div>
                             <div className="flex items-center justify-between">
-                                <span className="tracking-[0.3em] text-(--welcome-muted-text) uppercase">Currency</span>
+                                <span className="tracking-[0.3em] text-(--welcome-muted-text) uppercase">Charged currency</span>
                                 <span>{cart.currency}</span>
                             </div>
                             {cart.preparation_estimate.message && (
@@ -915,6 +915,14 @@ export default function CheckoutPage({
                                 </div>
                             )}
                         </div>
+                        <p className="mt-4 text-xs text-(--welcome-body-text)">
+                            Prices are shown in {displayCurrency.selected}. Orders and Stripe charges use AUD; PayPal charges USD as quoted.
+                        </p>
+                        {form.data.payment_method === 'stripe' && (
+                            <p className="mt-2 text-sm font-semibold text-(--welcome-strong)">
+                                Stripe will charge {formatMoney(cart.subtotal, 'AUD')}.
+                            </p>
+                        )}
                         <p className="mt-4 text-xs text-(--welcome-body-text)">
                             Shipping fees are arranged directly with the responsible vendor or the LoomCraft team after confirmation.
                         </p>

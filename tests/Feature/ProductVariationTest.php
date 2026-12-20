@@ -159,7 +159,7 @@ it('keeps cart lines separate by selected product variation', function () {
         'product_id' => $product->id,
         'product_variation_id' => $small->id,
         'quantity' => 1,
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $guestToken = $firstResponse->getCookie('loomcraft_guest_token')?->getValue();
@@ -169,7 +169,7 @@ it('keeps cart lines separate by selected product variation', function () {
             'product_id' => $product->id,
             'product_variation_id' => $large->id,
             'quantity' => 1,
-            'currency' => 'LKR',
+            'currency' => 'AUD',
         ]);
 
     $cart = Cart::query()->firstOrFail();
@@ -206,7 +206,7 @@ it('snapshots selected product variation details on order items', function () {
 
     $cart = Cart::query()->create([
         'guest_token' => 'guest-token',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
     ]);
 
     $cart->items()->create([
@@ -242,7 +242,7 @@ function checkoutPayload(): array
     return [
         'guest_name' => 'Heritage Patron',
         'guest_email' => 'patron@example.com',
-        'currency' => 'LKR',
+        'currency' => 'AUD',
         'shipping_responsibility' => 'platform',
         'payment_method' => 'cod',
         'shipping_full_name' => 'Heritage Patron',

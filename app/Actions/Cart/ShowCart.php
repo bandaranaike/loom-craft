@@ -68,8 +68,13 @@ class ShowCart
                 $product->id,
                 $this->productPreparationEstimator->forProduct($product, $requestedQuantity),
             );
-            $lineTotal = Money::fromString((string) $item->unit_price)
-                ->multiply($item->quantity);
+            $unitPrice = Money::fromString($pricing->discountedPrice);
+
+            if ((string) $item->unit_price !== $unitPrice->amount) {
+                $item->update(['unit_price' => $unitPrice->amount]);
+            }
+
+            $lineTotal = $unitPrice->multiply($item->quantity);
             $originalLineTotal = Money::fromString($pricing->originalPrice)
                 ->multiply($item->quantity);
 
@@ -84,7 +89,7 @@ class ShowCart
                 $image ? Storage::disk('public')->url($image->path) : null,
                 $item->quantity,
                 $pricing->originalPrice,
-                Money::fromString((string) $item->unit_price)->amount,
+                $unitPrice->amount,
                 $originalLineTotal->amount,
                 $lineTotal->amount,
                 $pricing->effectiveDiscountPercentage,

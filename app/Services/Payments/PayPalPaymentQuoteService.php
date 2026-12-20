@@ -13,7 +13,7 @@ class PayPalPaymentQuoteService
     public function quote(string $amount): PayPalPaymentQuote
     {
         $exchangeRate = ExchangeRate::query()
-            ->where('from_currency', strtoupper((string) config('commerce.base_currency', 'LKR')))
+            ->where('from_currency', strtoupper((string) config('commerce.base_currency', 'AUD')))
             ->where('to_currency', strtoupper((string) config('commerce.paypal_currency', 'USD')))
             ->orderByDesc('fetched_at')
             ->orderByDesc('id')
