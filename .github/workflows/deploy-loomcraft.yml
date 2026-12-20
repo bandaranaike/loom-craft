@@ -56,6 +56,8 @@ jobs:
               --exclude=.env \
               -czf "${RELEASE_ARCHIVE}" .
 
+          gzip -t "${RELEASE_ARCHIVE}"
+          tar -tzf "${RELEASE_ARCHIVE}" > /dev/null
           mv "${RELEASE_ARCHIVE}" release.tar.gz
 
       - name: Upload release artifact
@@ -81,6 +83,12 @@ jobs:
         with:
           name: release
 
+      - name: Validate downloaded release artifact
+        run: |
+          gzip -t release.tar.gz
+          tar -tzf release.tar.gz > /dev/null
+          echo "RELEASE_ARCHIVE_SHA256=$(sha256sum release.tar.gz | awk '{print $1}')" >> "$GITHUB_ENV"
+
       - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
@@ -101,19 +109,28 @@ jobs:
 
       - name: Upload artifact to server
         run: |
-          scp -P "${DEPLOY_PORT}" release.tar.gz "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/release-${RELEASE_SHA}.tar.gz"
+          scp -P "${DEPLOY_PORT}" release.tar.gz "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/release-${RELEASE_SHA}.tar.gz.uploading"
 
       - name: Deploy release on server
         run: |
-          ssh -p "${DEPLOY_PORT}" "${DEPLOY_USER}@${DEPLOY_HOST}" "RELEASE_SHA='${RELEASE_SHA}' APP_ROOT='${APP_ROOT}' bash -s" <<'EOF'
+          ssh -p "${DEPLOY_PORT}" "${DEPLOY_USER}@${DEPLOY_HOST}" "RELEASE_SHA='${RELEASE_SHA}' RELEASE_ARCHIVE_SHA256='${RELEASE_ARCHIVE_SHA256}' APP_ROOT='${APP_ROOT}' bash -s" <<'EOF'
           set -euo pipefail
 
           RELEASE_DIR="${APP_ROOT}/releases/${RELEASE_SHA}"
           SHARED_DIR="${APP_ROOT}/shared"
           CURRENT_LINK="${APP_ROOT}/current"
+          UPLOAD_ARCHIVE="/tmp/release-${RELEASE_SHA}.tar.gz.uploading"
+          RELEASE_ARCHIVE="/tmp/release-${RELEASE_SHA}.tar.gz"
           WEB_GROUP="www-data"
 
           umask 0002
+
+          if ! printf '%s  %s\n' "${RELEASE_ARCHIVE_SHA256}" "${UPLOAD_ARCHIVE}" | sha256sum --check --status; then
+            echo "Uploaded release archive checksum mismatch; refusing to extract."
+            exit 1
+          fi
+
+          mv "${UPLOAD_ARCHIVE}" "${RELEASE_ARCHIVE}"
 
           if sudo -n true >/dev/null 2>&1; then
             sudo mkdir -p "${RELEASE_DIR}" "${SHARED_DIR}"
@@ -122,7 +139,7 @@ jobs:
             mkdir -p "${RELEASE_DIR}" "${SHARED_DIR}"
           fi
 
-          tar -xzf "/tmp/release-${RELEASE_SHA}.tar.gz" -C "${RELEASE_DIR}"
+          tar -xzf "${RELEASE_ARCHIVE}" -C "${RELEASE_DIR}"
 
           ensure_node_runtime() {
             if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)'; then

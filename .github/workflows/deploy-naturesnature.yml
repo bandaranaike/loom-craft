@@ -3,7 +3,7 @@ name: deploy-naturesnature
 on:
   push:
     branches:
-      - main
+      - main-natures-natures
   workflow_dispatch:
 
 concurrency:

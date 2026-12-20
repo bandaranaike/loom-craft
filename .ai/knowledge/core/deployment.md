@@ -1,6 +1,6 @@
 # LoomCraft Deployment Runbook (Hostinger VPS)
 
-Last updated: 2026-07-09  
+Last updated: 2026-12-20
 Target: Ubuntu 24.04 VPS (`31.97.51.24`)  
 Domain: `loomcraft.work` (Namecheap) with `www` redirect to apex  
 Web server: Nginx  
@@ -393,6 +393,10 @@ Required GitHub Secrets:
 - `DEPLOY_HOST` = `31.97.51.24`
 - `DEPLOY_USER` = `deploy`
 - `DEPLOY_SSH_KEY` = private key matching server authorized key
+
+### Release Archive Integrity
+
+Deployment workflows should validate the generated archive with `gzip -t` and `tar -tzf` before upload, then repeat validation after downloading the Actions artifact. Compute its SHA-256 on the deploy runner, upload to a temporary `.uploading` path, and verify that checksum on the VPS before atomically renaming or extracting it. This prevents a truncated or corrupted transfer from reaching release extraction.
 
 Optional:
 

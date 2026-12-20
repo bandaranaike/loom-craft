@@ -40,6 +40,10 @@ Last updated: 2026-12-20
 - [outlook-email-dark-mode-theme-fix](/var/www/loom-craft/.ai/tasks/completed/communications/outlook-email-dark-mode-theme-fix.md)
 - [password-reset-email-configuration-via-resend](/var/www/loom-craft/.ai/tasks/completed/communications/password-reset-email-configuration-via-resend.md)
 
+### Deployment
+
+- [deployment-archive-integrity-checks](/var/www/loom-craft/.ai/tasks/completed/deployment-archive-integrity-checks.md)
+
 ### Fulfillment
 
 - [site-aware-shipment-label-and-admin-order-layout](/var/www/loom-craft/.ai/tasks/completed/fulfillment/site-aware-shipment-label-and-admin-order-layout.md)
